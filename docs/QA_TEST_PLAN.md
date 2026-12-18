@@ -55,4 +55,4 @@ Real-device performance, screen-reader pass, localisation, audio mixing, Android
 
 
 ## Continuous integration
-`.github/workflows/ci.yml` runs on every push and pull request: typecheck → tests → production build → e2e playthrough (Playwright Chromium), and uploads screenshots.
+`.github/workflows/ci.yml` runs on every push and pull request: typecheck → tests → production build → e2e playthrough (Playwright Chromium), and uploads screenshots. First run on GitHub: all green, including the browser playthrough (≈3 min).

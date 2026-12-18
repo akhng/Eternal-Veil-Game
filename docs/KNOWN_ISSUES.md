@@ -28,5 +28,4 @@
 See the risk register in DEVELOPMENT_ROADMAP.md.
 
 ## Not verified in this environment
-- The GitHub Actions workflow is written but has not run here (it will run on the next push). The same steps pass locally.
 - The service worker was checked in headless Chromium (registration, offline reload), not on iOS Safari.
