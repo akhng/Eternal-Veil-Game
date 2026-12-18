@@ -14,5 +14,7 @@
 11. **Save storage** uses localStorage; it should move to Capacitor Preferences/Filesystem on native to avoid WebView storage eviction.
 12. **Mochi Discovery / Neural Breach** expose their answer on `window` for automated tests. Strip this in production builds.
 
+13. **Minor, from QA review (open):** Exposed is consumed even when Block soaks the whole hit. Lucky Sniff's preview ignores an imminent phase change. A failed encounter mini-game is not offered again (its clue has other sources). Gear replaced via "Adventure: Equip" stays in the inventory unarchived, and the Forge never touches it.
+
 ## Technical risks
 See the risk register in DEVELOPMENT_ROADMAP.md.

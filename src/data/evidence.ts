@@ -33,7 +33,7 @@ export const EVIDENCE: Record<string, EvidenceDef> = {
     id: 'kr7_flicker', title: 'The Drone Has a Shadow',
     text: 'When the battlefield shifted into the Veil, KR-7\'s chassis vanished — leaving a small, frightened ash-wisp in chains of light.',
     category: 'behaviour', world: 'veil', relatesTo: ['kr7_warden'],
-    sources: ['Observe KR-7 while in Veil reality'],
+    sources: ['Observe KR-7 while in Veil reality (KR-7 units keep patrolling Lantern Row until freed)'],
   },
   memorial_wall: {
     id: 'memorial_wall', title: 'Your Parent\'s Note',

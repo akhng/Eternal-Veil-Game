@@ -13,7 +13,7 @@ Add `?debug` to the URL for the performance overlay.
 
 ## Test
 ```bash
-npm test                          # 48 rule/system/loop/balance tests
+npm test                          # 53 rule/system/loop/balance/regression tests
 npm run build && npm run preview & # production build on :4173
 npm run e2e                       # full browser playthrough with real taps (Playwright)
 ```

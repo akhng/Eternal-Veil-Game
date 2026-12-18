@@ -47,7 +47,7 @@ export interface CombatState {
   enemyId: string;
   turn: number;
   reality: Reality;
-  player: { hp: number; maxHp: number; block: number; resonance: number; maxResonance: number };
+  player: { hp: number; maxHp: number; block: number; resonance: number; maxResonance: number; carryBlock?: number };
   power: Partial<Record<ElementId, number>>;
   enemy: CombatEnemy;
   hand: string[];
@@ -175,11 +175,12 @@ export class CombatEngine {
     this.bus?.emit({ type: 'cardPlayed', cardId: card.id, element: card.element, reality: s.reality });
 
     // Behaviour layer is checked against the intent *before* effects resolve.
-    const reacts = behaviourReaction(this.def, card.element, s.reality, s.enemy.intentCancelled ? undefined : this.intentDef());
+    const wasCancelled = s.enemy.intentCancelled;
+    const reacts = behaviourReaction(this.def, card.element, s.reality, wasCancelled ? undefined : this.intentDef());
 
     this.applyEffects(face.effects, card.element);
 
-    if (reacts && !s.outcome && !s.enemy.intentCancelled) {
+    if (reacts && !s.outcome && !wasCancelled) {
       s.enemy.intentCancelled = true;
       s.enemy.statuses.staggered = 1;
       this.log(`${this.def.name} is STAGGERED — ${this.intentDef().name} is cancelled!`, 'good');
@@ -465,7 +466,8 @@ export class CombatEngine {
     // Phase transitions (hp thresholds), then choose the next intent.
     const frac = e.hp / e.maxHp;
     const target = [...def.phases].reverse().find((p) => frac <= p.hpBelow)!;
-    if (target.id !== e.phase) {
+    const curIdx = def.phases.findIndex((p) => p.id === e.phase);
+    if (def.phases.indexOf(target) > curIdx) { // phases only ever advance
       e.phase = target.id;
       e.patternIdx = 0;
       this.log(`PHASE — ${target.name}. ${target.enterText ?? ''}`, 'bad');
@@ -481,7 +483,8 @@ export class CombatEngine {
 
     // New player turn.
     s.turn++;
-    s.player.block = 0;
+    s.player.block = s.player.carryBlock ?? 0; // e.g. Loyal Guardian's shield survives into your turn
+    s.player.carryBlock = 0;
     s.player.resonance = s.player.maxResonance;
     this.drawCards(HAND_SIZE);
     this.checkObservations();
@@ -500,6 +503,7 @@ export class CombatEngine {
         this.s.mochi.guardianUsed = true;
         p.hp = 1;
         p.block += 12;
+        p.carryBlock = (p.carryBlock ?? 0) + 12;
         this.game.mochi.assists++;
         this.log(`Mochi — Loyal Guardian: "${MOCHI_ABILITIES.loyal_guardian.line}"`, 'mochi');
         this.bus?.emit({ type: 'mochi', ability: 'loyal_guardian', text: MOCHI_ABILITIES.loyal_guardian.line });

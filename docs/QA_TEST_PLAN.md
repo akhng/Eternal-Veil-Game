@@ -2,13 +2,13 @@
 
 ## How to run
 ```bash
-npm test            # Vitest: rules, systems, full loop (headless), balance simulations
+npm test            # Vitest (53 tests): rules, systems, full loop (headless), balance simulations
 npm run build       # type-check + production build
 npm run preview &   # serve dist on :4173
 npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with real taps
 ```
 
-## Automated coverage (48 unit/system tests + 1 e2e playthrough)
+## Automated coverage (53 unit/system tests + 1 e2e playthrough)
 | Area | Tests | File |
 |---|---|---|
 | Reality Weaving: card faces differ by reality, switching cost, reality traits, absorption | 3 | tests/combat.test.ts |
@@ -24,6 +24,7 @@ npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with
 | **Full loop headless**: explore → evidence → mini-game → battle → loot → story → Veil → cross-world change → boss resolution → Reawakening → persistence | 1 | tests/loop.test.ts |
 | Skipping mini-games and ignoring clues never blocks progress; a defeated boss can be re-challenged | 2 | tests/loop.test.ts |
 | Balance: informed vs uninformed vs naive over 20 seeds | 1 | tests/loop.test.ts |
+| QA regressions: Behaviour layer confirmable on the King, Guardian block persists, phases never regress, KR-7 re-engageable until freed, finished-battle resume | 5 | tests/qa_regressions.test.ts |
 | **E2E browser**: same route through the real UI with taps, both mini-games played, Intel and Journal opened, reload persistence, zero console errors | 1 | e2e/playthrough.mjs |
 
 ## Manual checklist (each build)
@@ -37,3 +38,11 @@ npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with
 
 ## Not yet covered
 Real-device performance, accessibility (screen reader labels are partial), localisation, audio mixing, Android/iOS packaged builds. See KNOWN_ISSUES.md.
+
+## QA review log
+**Review 1 (independent QA agent):** 5 confirmed defects, all fixed with regression tests.
+1. The Volt card's own interrupt pre-empted the Behaviour reaction, so the Hollow King's Behaviour layer could never be confirmed.
+2. Loyal Guardian's 12 Block was wiped at the start of the next turn.
+3. Boss phases could regress when regeneration raised HP.
+4. After a normal KR-7 victory, the wisp clue, `kr7_flicker` and the Voidbreaker recipe became permanently missable.
+5. A battle saved during the victory banner could not be concluded on reload.

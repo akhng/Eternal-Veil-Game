@@ -9,7 +9,7 @@ export const ZONES: Record<string, ZoneDef> = {
       { id: 'noodle_stand', label: 'Old Hama\'s Noodles', kind: 'npc', pos: [-7, -3], scene: 'noodles', repeatable: true },
       { id: 'memorial_wall', label: 'Memorial Wall', kind: 'evidence', pos: [-3, 3.2], scene: 'memorial' },
       { id: 'maintenance_tablet', label: 'Discarded Tablet', kind: 'evidence', pos: [2, -3.2], scene: 'tablet' },
-      { id: 'kr7', label: 'KR-7 Warden', kind: 'encounter', pos: [6, 0.5], encounter: 'kr7_patrol', hiddenWhen: { flag: 'kr7_defeated' } },
+      { id: 'kr7', label: 'KR-7 Warden', kind: 'encounter', pos: [6, 0.5], encounter: 'kr7_patrol', hiddenWhen: { flag: 'wisp_freed' }, repeatable: true },
       { id: 'veil_tear', label: 'Tear in the Veil', kind: 'portal', pos: [11, 0], requires: { flag: 'kr7_defeated' }, scene: 'tear_open', travel: { world: 'veil', zone: 'kingdom_of_ash' }, repeatable: true },
       { id: 'cafe', label: 'Café Ember & Thread', kind: 'npc', pos: [-1, 3.2], requires: { flag: 'hollow_king_remembered' }, scene: 'gentleman_meeting', sceneAfter: { when: { flag: 'met_gentleman' }, scene: 'gentleman_coffee' }, repeatable: true },
     ],
@@ -35,6 +35,7 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
     minigame: { type: 'neuralBreach', reward: { evidence: 'kr7_firmware', combatBuff: 'firewall_breached' }, pitch: 'Its maintenance port is open. Breach the firmware before it notices you? (~15 seconds, optional)' },
     introScene: 'kr7_intro', victoryScene: 'kr7_down', resolvedScene: 'kr7_freed',
     victoryFlags: ['kr7_defeated'], resolvedFlags: ['kr7_defeated', 'wisp_freed'],
+    repeatable: true, // another KR-7 unit keeps patrolling until the wisp inside is freed: clues stay reachable
   },
   hollow_king: {
     id: 'hollow_king', enemy: 'hollow_king', tier: 'boss', startReality: 'veil',

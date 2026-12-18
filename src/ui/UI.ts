@@ -397,8 +397,9 @@ export class UI {
 
   private resumeCombat() {
     const c = this.session.combat!;
-    this.toast('Battle resumed where you left off.', 'discovery');
     this.beginCombatView(ENEMIES[c.s.enemyId].model, c.s.reality);
+    if (c.s.outcome) { this.endCombat(); return; } // the app closed during the victory banner
+    this.toast('Battle resumed where you left off.', 'discovery');
   }
 
   private beginCombatView(model: string, reality: Reality) {

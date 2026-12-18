@@ -119,7 +119,7 @@ export class Session {
     if (context.poi === 'ash_courtyard') {
       if (!success) return { buffs, scene: undefined };
       const already = !!this.state.archive.evidence.king_true_name;
-      this.state.mochi.discoveries.push('ash_courtyard');
+      if (!this.state.mochi.discoveries.includes('ash_courtyard')) this.state.mochi.discoveries.push('ash_courtyard');
       this.state.flags.buff_mochi_ring = true;
       return { buffs, scene: already ? 'courtyard_empty' : 'courtyard_found' };
     }

@@ -11,6 +11,14 @@
 ## Not yet measured on hardware
 All measurements so far come from headless Chromium using **SwiftShader (software GL)**, which says nothing about real GPU performance. Real-device profiling (mid-range Android, e.g. Snapdragon 7-series, and iPhone 12-class) is a Phase 6 gate. Targets: 60 fps high / 30 fps stable low, under 250 MB memory, under 3 s to interactive on 4G.
 
+## Measured frame budget (e2e run, Kingdom of Ash after the boss, iPhone 13 viewport)
+| Tier | Draw calls | Triangles | Geometries | Textures |
+|---|---|---|---|---|
+| low | 125 | ~31k | 358 | 14 |
+| high | 143 | ~31k | 327 | 28 |
+
+Draw calls are dominated by the many small meshes in the procedural characters and props, and by ink outlines (one extra draw per outlined mesh). Authored, merged glTF characters in Phase 6 should cut this by more than half. Triangle counts are far below mobile limits.
+
 ## Known hotspots to watch
 - Per-frame CPU updates of rain and ember buffers: move them to vertex-shader animation if profiling flags them.
 - Canvas-texture creation at environment build time (one-off, ~20 textures).
