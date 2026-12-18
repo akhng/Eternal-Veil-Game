@@ -15,6 +15,7 @@ export function check(state: GameState, c: Condition | undefined): boolean {
   if ('stage' in c) return STAGES.indexOf(relationship(state, c.stage.character).stage) >= STAGES.indexOf(c.stage.atLeast);
   if ('recruited' in c) return state.companions.recruited.includes(c.recruited);
   if ('aspects' in c) return (state.aspects?.length ?? 0) >= c.aspects;
+  if ('count' in c) return c.count.of.filter((x) => check(state, x)).length >= c.count.atLeast;
   if ('level' in c) return state.player.level >= c.level;
   return false;
 }

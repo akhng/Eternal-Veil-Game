@@ -261,6 +261,7 @@ export type Condition =
   | { stage: { character: string; atLeast: RelStage } }
   | { recruited: string }
   | { aspects: number }
+  | { count: { of: Condition[]; atLeast: number } }
   | { level: number };
 
 export interface PoiDef {
