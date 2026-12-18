@@ -1,3 +1,4 @@
+import { exposeTestHook } from '../../core/testhooks';
 import { h, clear } from '../dom';
 import { DEDUCTIONS, GAMBITS, DeductionDef, GambitDef } from '../../data/minigames';
 import { SPEAKERS } from '../../data/world';
@@ -32,7 +33,7 @@ export function echoDeduction(root: HTMLElement, key: string): Result {
     const status = h('div.muted', {}, 'Tap two clues that, together, explain the truth.');
     const btns = d.clues.map((c, i) => h('button.entry', { 'data-clue': i, style: { width: '100%', textAlign: 'left' }, onclick: () => pick(i) }, `◇ ${c}`));
     const bg = shell(root, 'ECHO DEDUCTION', d.question, () => done(null), h('div', {}, ...btns), status);
-    (window as any).__deductionAnswer = d.answer;
+    exposeTestHook('__deductionAnswer', d.answer);
     function pick(i: number) {
       if (picked.includes(i) || picked.length >= 2) return;
       picked.push(i);
@@ -82,7 +83,7 @@ export function resonanceAlign(root: HTMLElement, seed = Date.now()): Result {
     wrap.append(svg);
     const bg = shell(root, 'RESONANCE ALIGN', 'Align three frequencies.', () => done(null), wrap, status, tapBtn);
     const angleOf = (i: number) => ringAngle((performance.now() - t0) / 1000, rings[i].speed, rings[i].phase);
-    (window as any).__alignAngle = () => angleOf(idx);
+    exposeTestHook('__alignAngle', () => angleOf(idx));
     const frame = () => {
       rings.forEach((_, i) => { if (i >= idx) marks[i].setAttribute('transform', `rotate(${angleOf(i)} 110 110)`); });
       raf = requestAnimationFrame(frame);
@@ -126,7 +127,7 @@ export function shadowPursuit(root: HTMLElement, seed = Date.now()): Result {
       h('span'), h('button.btn', { 'data-dir': 'up', onclick: () => mv('up') }, '▲'), h('span'),
       h('button.btn', { 'data-dir': 'left', onclick: () => mv('left') }, '◀'), h('button.btn', { 'data-dir': 'down', onclick: () => mv('down') }, '▼'), h('button.btn', { 'data-dir': 'right', onclick: () => mv('right') }, '▶'));
     const bg = shell(root, 'SHADOW PURSUIT', 'Track it with Mochi. Get next to it.', () => done(null), grid, status, pad);
-    (window as any).__pursuit = st;
+    exposeTestHook('__pursuit', st);
     draw();
     function mv(d: Dir) {
       if (st.outcome) return;
@@ -164,7 +165,7 @@ export function socialGambit(root: HTMLElement, key: string): Result {
         ...r.options.map((o, i) => h('button.entry', { 'data-option': i, style: { width: '100%', textAlign: 'left' }, onclick: () => { gambitChoose(g, st, i); draw(); } }, `${o.approach === 'empathy' ? '♡' : o.approach === 'pressure' ? '⚑' : '✧'} ${o.text}`)));
     };
     const bg = shell(root, 'SOCIAL GAMBIT', g.goal, () => done(null), body);
-    (window as any).__gambit = g;
+    exposeTestHook('__gambit', g);
     draw();
     function done(r: boolean | null) { bg.remove(); resolve(r); }
   });

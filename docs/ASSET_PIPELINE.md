@@ -1,8 +1,9 @@
 # Asset Pipeline
 
-## Today (vertical slice)
+## Today (v1.0)
 - **No binary assets.** Characters, enemies and environments are generated in code (`src/render/models`, `src/render/environments.ts`): toon materials with a 3-step ramp, inverted-hull ink outlines, canvas-generated textures (windows, neon signs, ground fissures, sky gradient), instanced lanterns, and point/line particles.
-- Audio is synthesised at runtime (WebAudio).
+- Audio is synthesised at runtime (WebAudio): ambient beds per world, **generative music** (`src/audio/music.ts`, four moods: Kasumi-9, the Veil, the Lantern, combat) and SFX. The composer is deterministic per bar and unit-tested.
+- App icons (`public/icon-192.png`, `icon-512.png`) are generated; the PWA manifest and service worker are in `public/`.
 - Text in signs uses system CJK fonts via canvas.
 
 ## Target pipeline (Phase 6)
@@ -13,3 +14,12 @@
 5. **Audio:** composed per-realm beds (OGG/AAC), streamed; SFX as small sprites.
 6. **Loading:** per-zone asset bundles with lazy loading; the Veil bundle is preloaded while the player is near a Tear.
 7. **Validation:** a CI script to check triangle, texture-size and draw-call budgets per asset.
+
+## Native packaging (Capacitor)
+`capacitor.config.json` is in the repository (app id `com.eternalveil.game`, web dir `dist`). The native projects are not generated here, because that needs the Android SDK and Xcode. On a build machine:
+```bash
+npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
+npx cap add android && npx cap add ios
+npm run cap:sync        # build the web app and copy it into both native projects
+```
+The service worker is not registered inside a native shell. Save data should move to Capacitor Preferences there (KNOWN_ISSUES #11).

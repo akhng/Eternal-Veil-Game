@@ -3,7 +3,7 @@ import { buildTheme, Environment } from './environments';
 import { buildModel } from './models/creatures';
 import { makeProtagonist, makeMochi, Model } from './models/characters';
 import { PROFILES, QualityTier, detectTier, QualityProfile } from './quality';
-import { additive, glow, mesh } from './toon';
+import { additive, glow, mesh, disposeObject } from './toon';
 import type { PoiDef } from '../core/types';
 
 type World = 'kasumi' | 'veil';
@@ -139,7 +139,7 @@ export class Renderer {
   }
 
   setPois(pois: PoiDef[], visited: (id: string) => boolean) {
-    for (const [, m] of this.poiMarkers) { this.poiGroup.remove(m.group); }
+    for (const [, m] of this.poiMarkers) { this.poiGroup.remove(m.group); disposeTree(m.group); }
     this.poiMarkers.clear();
     for (const p of pois) {
       const g = new THREE.Group();
@@ -367,8 +367,5 @@ export class Renderer {
 }
 
 function disposeTree(o: THREE.Object3D) {
-  o.traverse((c) => {
-    const m = c as THREE.Mesh;
-    if (m.geometry && !m.userData.isOutline) m.geometry.dispose();
-  });
+  disposeObject(o);
 }

@@ -1,3 +1,4 @@
+import { exposeTestHook } from '../core/testhooks';
 import { h, clear } from './dom';
 import type { Session, PoiAction } from '../game/Session';
 import type { Renderer } from '../render/Renderer';
@@ -117,7 +118,7 @@ export class UI {
       h('div.menu', {},
         hasSave ? h('button.btn.primary', { 'data-testid': 'continue', onclick: () => { this.audio.unlock(); el.remove(); this.enterGame(); } }, 'Continue') : null,
         h('button.btn' + (hasSave ? '.ghost' : '.primary'), { 'data-testid': 'new-game', onclick: () => { this.audio.unlock(); el.remove(); this.session.newGame(); this.enterGame(); } }, hasSave ? 'New Game' : 'Begin'),
-        h('div.muted', { style: { textAlign: 'center', fontSize: '12px' } }, 'Vertical slice · v0.1 · Tap anywhere to move. Tap a glowing marker to interact.'),
+        h('div.muted', { style: { textAlign: 'center', fontSize: '12px' } }, 'v1.0 · Tap anywhere to move. Tap a glowing marker to interact.'),
       ));
     this.$.overlay.append(el);
     if (this.session.recovered) this.toast('Your last save was damaged — recovered from backup.', 'discovery');
@@ -144,6 +145,7 @@ export class UI {
     this.r.placePlayer(st.location.x, st.location.z);
     this.refreshPois();
     this.audio.ambient(zone.world);
+    this.audio.setMood(zone.id === 'the_lantern' ? 'lantern' : zone.world);
     this.$.combat.hidden = true;
     this.$.hud.hidden = false;
     this.$.bubble.hidden = false;
@@ -393,7 +395,7 @@ export class UI {
               else { status.textContent = 'Nothing happens. Something in the other world might tell you more.'; this.audio.sfx('hurt'); }
             } }, 'Try'),
             h('button.btn.ghost', { onclick: () => { bg.remove(); resolve(false); } }, 'Leave it for now'))));
-      (window as any).__puzzleSolution = def.solution;
+      exposeTestHook('__puzzleSolution', def.solution);
       this.$.overlay.append(bg);
       draw();
     });
@@ -513,6 +515,7 @@ export class UI {
   // =================================================================== combat
   private startCombat(encId: string, buffs: string[]) {
     const eng = this.session.startEncounter(encId, buffs);
+    this.audio.setMood('combat');
     this.beginCombatView(ENEMIES[eng.s.enemyId].model, eng.s.reality);
     if (ENEMIES[eng.s.enemyId].tier === 'boss') this.flash(eng.s.reality);
   }
@@ -590,7 +593,7 @@ export class UI {
       else if (k.behaviour === 'confirmed' && bw && bw.element === card.element && (!bw.reality || bw.reality === s.reality) && !s.enemy.intentCancelled && (bw.reactsToTags ?? []).some((t) => intent.tags.includes(t))) tag = h('span.tag.counter', {}, 'COUNTER');
       const el = h('button.card.el-' + card.element + (playable ? '' : '.unplayable'), { 'data-testid': 'card', 'data-card': card.id, 'aria-label': `${card.name}: ${face.text}` },
         h('span.cost', {}, String(card.cost)),
-        h('div.glyph', {}, ELEMENTS[card.element].glyph),
+        h('div.glyph', {}, ELEMENTS[card.element].glyph, h('span.elname', {}, ELEMENTS[card.element].name)),
         h('div.cname', {}, card.name),
         h('div.brief', {}, brief(face.effects)), tag);
       let pressT = 0, longFired = false;
@@ -925,7 +928,14 @@ export class UI {
         h('h3', {}, 'Audio & comfort'),
         h('div.row', {},
           h('button.btn.ghost', { onclick: () => { st.settings.audio = !st.settings.audio; this.audio.setEnabled(st.settings.audio); this.session.save(); bg.remove(); this.openSettings(); } }, `Sound: ${st.settings.audio ? 'On' : 'Off'}`),
-          h('button.btn.ghost', { onclick: () => { st.settings.reducedMotion = !st.settings.reducedMotion; document.body.classList.toggle('reduced-motion', st.settings.reducedMotion); this.session.save(); bg.remove(); this.openSettings(); } }, `Reduced motion: ${st.settings.reducedMotion ? 'On' : 'Off'}`)),
+          h('button.btn.ghost', { 'data-setting': 'music', onclick: () => { st.settings.music = !st.settings.music; this.audio.setMusic(st.settings.music); this.session.save(); bg.remove(); this.openSettings(); } }, `Music: ${st.settings.music ? 'On' : 'Off'}`),
+          h('button.btn.ghost', { onclick: () => { st.settings.reducedMotion = !st.settings.reducedMotion; applyAccessibility(st.settings); this.session.save(); bg.remove(); this.openSettings(); } }, `Reduced motion: ${st.settings.reducedMotion ? 'On' : 'Off'}`)),
+        h('h3', {}, 'Accessibility'),
+        h('div.row', {},
+          ...([0.9, 1, 1.15, 1.3] as const).map((v) => h('button.btn' + (st.settings.textScale === v ? '.primary' : '.ghost'), { 'data-text-scale': String(v), 'aria-label': `Text size ${Math.round(v * 100)}%`, onclick: () => { st.settings.textScale = v; applyAccessibility(st.settings); this.session.save(); bg.remove(); this.openSettings(); } }, `${v === 0.9 ? 'A−' : v === 1 ? 'A' : v === 1.15 ? 'A+' : 'A++'}`))),
+        h('div.row', { style: { marginTop: '8px' } },
+          h('button.btn.ghost', { 'data-setting': 'contrast', onclick: () => { st.settings.highContrast = !st.settings.highContrast; applyAccessibility(st.settings); this.session.save(); bg.remove(); this.openSettings(); } }, `High contrast: ${st.settings.highContrast ? 'On' : 'Off'}`),
+          h('button.btn.ghost', { 'data-setting': 'colour', onclick: () => { st.settings.colourAssist = !st.settings.colourAssist; applyAccessibility(st.settings); this.session.save(); bg.remove(); this.openSettings(); } }, `Colour assist: ${st.settings.colourAssist ? 'On' : 'Off'}`)),
         h('h3', {}, 'Game'),
         h('div.row', {},
           h('button.btn.ghost', { onclick: () => { this.session.save(); this.toast('Saved.', 'info'); } }, 'Save now'),
@@ -957,3 +967,12 @@ export class UI {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Applies comfort and accessibility settings to the document (text size, contrast, colour assist, motion). */
+export function applyAccessibility(st: { textScale: number; highContrast: boolean; colourAssist: boolean; reducedMotion: boolean }): void {
+  const b = document.body;
+  document.documentElement.style.setProperty('--ts', String(st.textScale || 1));
+  b.classList.toggle('high-contrast', !!st.highContrast);
+  b.classList.toggle('colour-assist', !!st.colourAssist);
+  b.classList.toggle('reduced-motion', !!st.reducedMotion);
+}

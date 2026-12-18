@@ -20,11 +20,12 @@ Relationship engine ✅ · Reawakening ✅ (6 of 6: Gentleman, Botanist, Systems
 ## Phase 5 — Story and cinematics ✅
 Main story chain from Lantern Row to the Heart of ECHO ✅ · the parent mystery ✅ · ECHO and ECHO Prime ✅ · Mochi's origin (and Ultimate Cuteness unlock) ✅ · the seven primordial aspects ✅ · five endings incl. the secret Imperfect Miracle ✅ · relationship-aware epilogues ✅ · Mochi present in every ending (tested).
 
-## Phase 6 — Production quality ☐
-Authored glTF characters and animation, VFX, composed music, accessibility, real-device profiling, Capacitor Android/iOS builds, CI.
+## Phase 6 — Production quality ◐ (code-complete; hardware gates open)
+Accessibility settings ✅ (text size, high contrast, colour assist, reduced motion, sound/music) · generative music ✅ · GPU-resource disposal fixed, with a render budget enforced in e2e ✅ · content code-split ✅ · PWA (icons, service worker, offline) ✅ · CI (GitHub Actions: typecheck, tests, build, e2e) ✅ · Capacitor config ✅ · test hooks stripped from production ✅ · QA defect (Lucky Sniff preview) fixed ✅ · docs pass ✅.
+Not possible in this environment: authored glTF characters and composed music (need artists), real-device profiling (needs hardware), generating and signing the Android/iOS projects (needs SDKs). See KNOWN_ISSUES.
 
 ## Next milestone (recommended)
-**Phase 6 — production quality:** accessibility settings, procedural music, CI, PWA/offline, Capacitor packaging, code-splitting, render-resource disposal audit, strip test hooks from production builds.
+Human playtests to tune realm difficulty (the bot wins too easily), profiling on real devices, and the art pass (authored glTF characters replacing the procedural ones through the `Model` interface).
 
 ## Risk register
 | Risk | Impact | Mitigation |

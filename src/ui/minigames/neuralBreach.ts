@@ -1,3 +1,4 @@
+import { exposeTestHook } from '../../core/testhooks';
 import { h } from '../dom';
 
 /**
@@ -24,7 +25,7 @@ export function neuralBreach(root: HTMLElement, opts: { length?: number; timeLim
         h('button.btn.ghost', { 'data-testid': 'mg-skip', onclick: () => finish(null) }, 'Skip — just fight'),
       ));
     root.append(bg);
-    (window as any).__breachSeq = seq; // exposed for automated tests
+    exposeTestHook('__breachSeq', seq); // exposed for automated tests
 
     const flash = (i: number, cls = 'lit', ms = 380) => new Promise<void>((r) => { nodes[i].classList.add(cls); setTimeout(() => { nodes[i].classList.remove(cls); r(); }, ms); });
     (async () => {

@@ -1,5 +1,6 @@
-// Procedural WebAudio: an ambient bed per world plus short SFX. No audio files are
-// shipped in the slice; Phase 6 replaces the beds with composed music through this API.
+// Procedural WebAudio: an ambient bed per world, generative music (music.ts) and short SFX.
+// No audio files are shipped; authored music can replace the composer through this API.
+import { composeBar, MOODS, type Mood } from './music';
 type World = 'kasumi' | 'veil';
 
 export class Audio {
@@ -8,6 +9,12 @@ export class Audio {
   private bed: { stop(): void } | null = null;
   private world: World | null = null;
   enabled = true;
+  musicOn = true;
+  private mood: Mood | null = null;
+  private musicBus: GainNode | null = null;
+  private musicTimer: number | null = null;
+  private nextBarTime = 0;
+  private bar = 0;
 
   /** Must be called from a user gesture (mobile autoplay rules). */
   unlock() {
@@ -18,13 +25,66 @@ export class Audio {
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.5;
     this.master.connect(this.ctx.destination);
+    this.musicBus = this.ctx.createGain();
+    this.musicBus.gain.value = this.musicOn ? 0.55 : 0;
+    this.musicBus.connect(this.master);
     if (this.world) { const w = this.world; this.world = null; this.ambient(w); }
+    if (this.mood) { const m = this.mood; this.mood = null; this.setMood(m); }
   }
 
   setEnabled(on: boolean) {
     this.enabled = on;
     if (this.master) this.master.gain.value = on ? 0.5 : 0;
     if (on) this.unlock();
+  }
+
+  setMusic(on: boolean) {
+    this.musicOn = on;
+    if (this.musicBus && this.ctx) this.musicBus.gain.linearRampToValueAtTime(on ? 0.55 : 0, this.ctx.currentTime + 0.5);
+  }
+
+  /** Switch the generative score (explore per world, the Lantern, combat). */
+  setMood(mood: Mood) {
+    if (this.mood === mood) return;
+    this.mood = mood;
+    if (!this.ctx) return;
+    this.bar = 0;
+    this.nextBarTime = this.ctx.currentTime + 0.3;
+    if (this.musicTimer === null) this.musicTimer = window.setInterval(() => this.schedule(), 250);
+  }
+
+  /** Look-ahead scheduler: queues whole bars a little before they are due. */
+  private schedule() {
+    if (!this.ctx || !this.musicBus || !this.mood) return;
+    const ctx = this.ctx;
+    const def = MOODS[this.mood];
+    const beat = 60 / def.bpm;
+    while (this.nextBarTime < ctx.currentTime + 1.2) {
+      if (this.musicOn && this.enabled) {
+        for (const n of composeBar(this.mood, this.bar)) this.voice(n.voice, n.freq, this.nextBarTime + n.beat * beat, n.dur * beat);
+      }
+      this.nextBarTime += 4 * beat;
+      this.bar++;
+    }
+  }
+
+  private voice(kind: 'bass' | 'pad' | 'lead', freq: number, t: number, dur: number) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = kind === 'bass' ? 'triangle' : kind === 'pad' ? 'sine' : 'square';
+    o.frequency.value = freq;
+    const g = ctx.createGain();
+    const peak = kind === 'bass' ? 0.16 : kind === 'pad' ? 0.06 : 0.035;
+    const attack = kind === 'pad' ? Math.min(0.8, dur / 3) : 0.01;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = kind === 'lead' ? 2200 : 1200;
+    o.connect(f).connect(g).connect(this.musicBus!);
+    o.start(t);
+    o.stop(t + dur + 0.05);
   }
 
   ambient(world: World) {

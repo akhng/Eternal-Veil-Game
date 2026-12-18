@@ -45,3 +45,11 @@
 **D-022 — Mochi is the seventh aspect, and is never spent.** The Kinship aspect lives in Mochi. The Imperfect Miracle *shares* it; no ending removes or sacrifices Mochi, and a test checks that every ending and epilogue includes Mochi.
 
 **D-023 — The protagonist is addressed without gender.** Companions call the protagonist "kid", "family" or by name, never "brother" or "sister".
+
+**D-024 — Generative music instead of loops.** With no audio files, a deterministic per-bar composer (mood → key, scale, progression, tempo) gives music that does not loop audibly and can be unit-tested. Authored music can replace it through the same `Audio` API.
+
+**D-025 — Text scaling uses CSS zoom on text containers only.** Zooming the floating POI labels would scale their projected positions as well, so labels keep their size and the sheets, dialogue, toasts and objective scale instead.
+
+**D-026 — Test hooks are opt-in at runtime.** End-to-end tests run against the real production build with `?e2e`, rather than a special test build. A normal production page load exposes nothing.
+
+**D-027 — The service worker is network-first for pages.** A stale `index.html` after a deploy would load old chunks. Pages are network-first; hashed assets are cache-first.

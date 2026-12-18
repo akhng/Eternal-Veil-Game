@@ -8,7 +8,7 @@ npm run preview &   # serve dist on :4173
 npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with real taps
 ```
 
-## Automated coverage (102 unit/system tests + 1 e2e playthrough)
+## Automated coverage (106 unit/system tests + 1 e2e playthrough)
 | Area | Tests | File |
 |---|---|---|
 | Reality Weaving: card faces differ by reality, switching cost, reality traits, absorption | 3 | tests/combat.test.ts |
@@ -30,7 +30,8 @@ npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with
 | Realms: balance (informed/uninformed, 10 seeds) + headless walk per realm | 2–3 each | tests/realm_*.test.ts |
 | Phase 4: Lantern opens and fills up, banter once, relationship variation, Elara and Seraphine quests, warm/cold recruitment, romance only via optional replies, friendship reply ≥ romance reply, bond upgrades at friendship stages, persistence | 10 | tests/phase45.test.ts |
 | Phase 5: Forgotten Realm gate, full truth walk, ECHO Prime, seven aspects, five endings with Mochi, secret-ending hints, relationship-aware epilogues, ECHO balance | 7 | tests/phase45.test.ts |
-| **E2E browser**: same route through the real UI with taps, both mini-games played, Intel and Journal opened, reload persistence, the Lantern, a render tour of 8 more zones, choosing an ending, zero console errors | 1 | e2e/playthrough.mjs |
+| Phase 6: Lucky Sniff preview exact on every enemy (incl. phase change), generative music deterministic, settings defaults | 4 | tests/phase6.test.ts |
+| **E2E browser**: same route through the real UI with taps, both mini-games played, Intel and Journal opened, reload persistence, the Lantern, a render tour of 8 more zones, choosing an ending, accessibility settings, render budget after the zone tour, zero console errors | 1 | e2e/playthrough.mjs |
 
 ## Manual checklist (each build)
 - [ ] One-finger play: every action reachable by a single tap; no hover-only UI.
@@ -42,7 +43,7 @@ npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with
 - [ ] Rotate to landscape: layout and camera remain usable.
 
 ## Not yet covered
-Real-device performance, accessibility (screen reader labels are partial), localisation, audio mixing, Android/iOS packaged builds. See KNOWN_ISSUES.md.
+Real-device performance, screen-reader pass, localisation, audio mixing, Android/iOS packaged builds. See KNOWN_ISSUES.md.
 
 ## QA review log
 **Review 1 (independent QA agent):** 5 confirmed defects, all fixed with regression tests.
@@ -51,3 +52,7 @@ Real-device performance, accessibility (screen reader labels are partial), local
 3. Boss phases could regress when regeneration raised HP.
 4. After a normal KR-7 victory, the wisp clue, `kr7_flicker` and the Voidbreaker recipe became permanently missable.
 5. A battle saved during the victory banner could not be concluded on reload.
+
+
+## Continuous integration
+`.github/workflows/ci.yml` runs on every push and pull request: typecheck → tests → production build → e2e playthrough (Playwright Chromium), and uploads screenshots.

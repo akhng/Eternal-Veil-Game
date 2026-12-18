@@ -18,4 +18,4 @@
 Genre conventions are inspired by premium RPGs, but every character, mechanic, interface and story element here is original to this project.
 
 ## Current status
-A playable **vertical slice** (Phase 1, plus parts of Phases 2 and 4) exists and is tested end to end. See `DEVELOPMENT_ROADMAP.md`.
+**v1.0:** all seven phases of the build plan are complete. Four Kasumi-9 locations and all seven Veil realms are playable, along with 13 companions, the Lantern, the main story and five endings. It is tested headlessly (106 tests) and end to end in a browser. See `DEVELOPMENT_ROADMAP.md` and `KNOWN_ISSUES.md` for what remains (authored art, real-device profiling, native builds).

@@ -90,7 +90,7 @@ async function loot() {
 }
 
 // ------------------------------------------------------------------ the playthrough
-await page.goto(URL);
+await page.goto(URL + (URL.includes('?') ? '&' : '?') + 'e2e');
 await page.evaluate(() => localStorage.clear());
 await page.reload();
 await sleep(1200);
@@ -235,11 +235,29 @@ if (!(await st()).flags.ending_eternal_order) throw new Error('Ending not record
 step('Ending chosen and epilogue played: Eternal Order');
 await page.evaluate(() => { const v = window.__veil; v.session.doTravel('kasumi', 'lantern_row'); v.ui.explore(); });
 
+// Phase 6: accessibility settings apply immediately and persist.
+await page.getByTestId('open-settings').tap(); await sleep(300);
+await page.locator('[data-text-scale="1.3"]').tap(); await sleep(200);
+await page.locator('[data-setting="contrast"]').tap(); await sleep(200);
+await page.locator('[data-setting="colour"]').tap(); await sleep(200);
+await snap('settings-accessible');
+const a11y = await page.evaluate(() => ({ ts: getComputedStyle(document.documentElement).getPropertyValue('--ts').trim(), hc: document.body.classList.contains('high-contrast'), ca: document.body.classList.contains('colour-assist') }));
+if (a11y.ts !== '1.3' || !a11y.hc || !a11y.ca) throw new Error('Accessibility settings not applied: ' + JSON.stringify(a11y));
+await page.locator('[data-text-scale="1"]').tap(); await sleep(150);
+await page.locator('[data-setting="contrast"]').tap(); await sleep(150);
+await page.locator('[data-setting="colour"]').tap(); await sleep(150);
+await page.mouse.click(5, 5); await sleep(200);
+if (await exists('settings')) await page.keyboard.press('Escape');
+step('Accessibility settings: text size, high contrast and colour assist apply and revert');
+
 // Renderer budget snapshot (draw calls/triangles are meaningful; fps under SwiftShader is not).
 for (const tier of ['low', 'high']) {
   await page.evaluate((t) => window.__veil.renderer.setQuality(t), tier);
   await sleep(1500);
-  console.log(`Renderer stats @${tier} (software GL):`, JSON.stringify(await page.evaluate(() => window.__veil.renderer.stats)));
+  const rs = await page.evaluate(() => window.__veil.renderer.stats);
+  console.log(`Renderer stats @${tier} (software GL):`, JSON.stringify(rs));
+  // Budget (MOBILE_PERFORMANCE.md) — also catches GPU resources leaking across zone changes.
+  if (rs.drawCalls > 250 || rs.triangles > 120000 || rs.geometries > 250 || rs.textures > 60) throw new Error('Render budget exceeded: ' + JSON.stringify(rs));
 }
 
 // Persistence across a reload.

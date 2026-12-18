@@ -1,0 +1,9 @@
+{
+  "appId": "com.eternalveil.game",
+  "appName": "The Eternal Veil",
+  "webDir": "dist",
+  "backgroundColor": "#0b0716",
+  "android": { "allowMixedContent": false, "captureInput": true },
+  "ios": { "contentInset": "never", "backgroundColor": "#0b0716" },
+  "server": { "androidScheme": "https" }
+}

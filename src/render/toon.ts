@@ -11,6 +11,7 @@ function gradientMap(): THREE.DataTexture {
   ramp.minFilter = THREE.NearestFilter;
   ramp.magFilter = THREE.NearestFilter;
   ramp.needsUpdate = true;
+  ramp.userData.shared = true;
   return ramp;
 }
 
@@ -21,6 +22,7 @@ export function toon(color: number | string, emissive = 0x000000, emissiveIntens
   let m = cache.get(key) as THREE.MeshToonMaterial | undefined;
   if (!m) {
     m = new THREE.MeshToonMaterial({ color, gradientMap: gradientMap(), emissive, emissiveIntensity });
+    m.userData.shared = true;
     cache.set(key, m);
   }
   return m;
@@ -31,6 +33,7 @@ export function glow(color: number | string, opacity = 1): THREE.MeshBasicMateri
   let m = cache.get(key) as THREE.MeshBasicMaterial | undefined;
   if (!m) {
     m = new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, toneMapped: false });
+    m.userData.shared = true;
     cache.set(key, m);
   }
   return m;
@@ -41,12 +44,14 @@ export function additive(color: number | string, opacity = 0.6): THREE.MeshBasic
   let m = cache.get(key) as THREE.MeshBasicMaterial | undefined;
   if (!m) {
     m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    m.userData.shared = true;
     cache.set(key, m);
   }
   return m;
 }
 
 const outlineMat = new THREE.MeshBasicMaterial({ color: 0x0b0716, side: THREE.BackSide });
+outlineMat.userData.shared = true;
 
 /** Adds an inverted-hull outline to a mesh (anime ink line). */
 export function outline<T extends THREE.Mesh>(mesh: T, thickness = 0.06): T {
@@ -77,6 +82,7 @@ export function blobShadow(size = 1.2): THREE.Mesh {
     g.fillStyle = grd;
     g.fillRect(0, 0, 64, 64);
     blobTex = new THREE.CanvasTexture(c);
+    blobTex.userData.shared = true;
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
@@ -94,4 +100,20 @@ export function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingCon
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 2;
   return t;
+}
+
+/** Frees GPU resources owned by an object tree. Cached (shared) materials and textures are kept;
+ *  outline meshes share their parent's geometry, so they are skipped. */
+export function disposeObject(o: THREE.Object3D): void {
+  o.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (m.userData.isOutline) return;
+    m.geometry?.dispose();
+    const mats = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : [];
+    for (const mat of mats) {
+      if (mat.userData.shared) continue;
+      for (const v of Object.values(mat)) if (v instanceof THREE.Texture && !v.userData.shared) v.dispose();
+      mat.dispose();
+    }
+  });
 }

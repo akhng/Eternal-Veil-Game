@@ -1,3 +1,4 @@
+import { exposeTestHook } from '../../core/testhooks';
 import { h } from '../dom';
 
 /**
@@ -16,7 +17,7 @@ export function mochiDiscovery(root: HTMLElement): Promise<boolean | null> {
       h('div.sheet.mg', {}, h('h2', {}, 'MOCHI\'S DISCOVERY'), sniff, left, h('div.mounds', {}, ...mounds),
         h('button.btn.ghost', { 'data-testid': 'mg-skip', onclick: () => finish(null) }, 'Skip')));
     root.append(bg);
-    (window as any).__mochiTarget = target;
+    exposeTestHook('__mochiTarget', target);
     function dig(i: number) {
       if (mounds[i].classList.contains('dug')) return;
       mounds[i].classList.add('dug');

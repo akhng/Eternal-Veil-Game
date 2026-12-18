@@ -1,8 +1,8 @@
 {
   "name": "eternal-veil",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "THE ETERNAL VEIL — mobile-first cyberpunk fantasy RPG (vertical slice)",
+  "description": "THE ETERNAL VEIL \u2014 mobile-first cyberpunk fantasy RPG",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "node e2e/playthrough.mjs"
+    "e2e": "node e2e/playthrough.mjs",
+    "ci": "npm run typecheck && npm test && npm run build",
+    "cap:sync": "npm run build && npx cap sync"
   },
   "dependencies": {
     "three": "^0.170.0"

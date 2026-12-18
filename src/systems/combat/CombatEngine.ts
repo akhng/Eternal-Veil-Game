@@ -658,9 +658,16 @@ export class CombatEngine {
   previewIntents(n: number): IntentDef[] {
     const e = this.s.enemy;
     const out: IntentDef[] = [];
-    const p = this.def.phases.find((x) => x.id === e.phase)!;
+    // If the enemy is already below its next phase threshold, the next intent comes from that
+    // phase's pattern (phases advance at the start of the enemy's next turn, from pattern 0).
+    let p = this.def.phases.find((x) => x.id === e.phase)!;
     let idx = e.patternIdx;
-    let queued = this.intentDef().followUp && !e.intentCancelled ? this.intentDef().followUp! : null;
+    const target = [...this.def.phases].reverse().find((x) => e.hp / e.maxHp <= x.hpBelow);
+    if (target && this.def.phases.indexOf(target) > this.def.phases.indexOf(p)) { p = target; idx = 0; }
+    // A delayed intent or a charging follow-up comes first.
+    // (Mirrors the enemy turn: an intent that resolves with a follow-up overwrites the queue.)
+    const fu = !e.intentCancelled ? this.intentDef().followUp : undefined;
+    let queued: string | null = fu ?? e.queued ?? null;
     for (let i = 0; i < n; i++) {
       if (queued) { out.push(this.def.intents[queued]); queued = null; continue; }
       const id = p.pattern[idx % p.pattern.length];

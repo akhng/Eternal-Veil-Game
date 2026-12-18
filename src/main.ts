@@ -1,8 +1,9 @@
+import { exposeTestHook } from './core/testhooks';
 import './ui/styles.css';
 import { Session } from './game/Session';
 import { Renderer } from './render/Renderer';
 import { Audio } from './audio/Audio';
-import { UI } from './ui/UI';
+import { UI, applyAccessibility } from './ui/UI';
 import type { StorageAdapter } from './core/save';
 import { MemoryStorage } from './core/save';
 
@@ -28,11 +29,18 @@ function boot() {
   const renderer = new Renderer(container, session.state.settings.quality);
   const audio = new Audio();
   audio.enabled = session.state.settings.audio;
-  document.body.classList.toggle('reduced-motion', session.state.settings.reducedMotion);
+  audio.musicOn = session.state.settings.music;
+  applyAccessibility(session.state.settings);
   const ui = new UI(session, renderer, audio);
   ui.showTitle();
   // Read-only handle for automated tests and diagnostics.
-  (window as any).__veil = { session, renderer, ui };
+  exposeTestHook('__veil', { session, renderer, ui });
 }
 
 boot();
+
+// Offline play (installed PWA). Production builds only, and never inside a native shell
+// (Capacitor serves files locally) or for automated test runs.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http') && !(window as any).Capacitor && !new URLSearchParams(location.search).has('e2e')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* offline support is optional */ }); });
+}

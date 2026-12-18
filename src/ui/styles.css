@@ -236,3 +236,16 @@ button { font: inherit; color: inherit; border: none; cursor: pointer; }
   .card { height: 150px; max-width: 130px; } .card .cname { font-size: 14px; } .card .brief { font-size: 12px; }
   .combat-bottom, .enemy-panel { max-width: 720px; margin-left: auto; margin-right: auto; width: calc(100% - 16px); }
 }
+
+/* ------------------------------------------------------------------ accessibility */
+:root { --ts: 1; }
+.sheet, .dialogue .box, .toast, .objective, .mochi-bubble, #context .btn { zoom: var(--ts); }
+.card .elname { display: none; }
+body.colour-assist .card .elname { display: block; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+body.colour-assist .card { border-style: dashed; }
+body.colour-assist .card.el-ember, body.colour-assist .card.el-radiance, body.colour-assist .card.el-blood { border-style: solid; }
+body.colour-assist .card.el-frost, body.colour-assist .card.el-aether { border-style: double; border-width: 3px; }
+body.high-contrast { --panel: #000; --panel-solid: #000; --line: #ffffff; --text: #ffffff; --dim: #e6e6e6; }
+body.high-contrast .panel, body.high-contrast .sheet, body.high-contrast .poi-label, body.high-contrast .dialogue .box, body.high-contrast .toast { background: #000 !important; border-color: #fff !important; }
+body.high-contrast .muted { color: #e6e6e6 !important; }
+body.high-contrast .btn.ghost { border-color: #fff; color: #fff; }

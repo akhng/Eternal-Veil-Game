@@ -25,14 +25,15 @@ src/
   game/      Session: the single orchestrator of the loop (no DOM) — headless-testable
   render/    Three.js renderer, environments, procedural toon models, quality tiers
   ui/        DOM overlay UI, dialogue, combat HUD, loot, journal, mini-games
-  audio/     procedural WebAudio beds + SFX
+  audio/     procedural WebAudio beds, generative music (music.ts), SFX
+public/      PWA manifest, icons, service worker
 tests/       Vitest unit/system/loop/balance tests + a combat bot
 e2e/         Playwright playthrough in a phone viewport (real taps)
 ```
 Systems communicate through the `EventBus`. The UI renders from state and calls Session/engine methods; it never mutates rules directly.
 
 ## Module map (requested → implemented)
-Game state ✅ · World/environment ✅ · Player controller ✅ (tap-to-move) · Exploration ✅ · Encounters ✅ · Combat ✅ · Card registry ✅ · Synergy ✅ · Reality Weaving ✅ · Enemy AI ✅ (data-driven patterns, phases, charging, reactions) · Fourfold Matrix ✅ · Echo Archive ✅ · Companion management ✅ (recruit, active companion, companion combat, levels) · Relationships ✅ · Reawakening ✅ · Mochi ✅ · Loot ✅ · Inventory/Equipment ✅ · Forge ✅ · Quests ✅ (main chain + personal + story quests) · The Lantern ✅ (room banter queue) · Endings ✅ · Narrative ✅ · Save/load ✅ · Audio ◐ (procedural) · Settings ✅ · Diagnostics ◐ (perf overlay `?debug`).
+Game state ✅ · World/environment ✅ · Player controller ✅ (tap-to-move) · Exploration ✅ · Encounters ✅ · Combat ✅ · Card registry ✅ · Synergy ✅ · Reality Weaving ✅ · Enemy AI ✅ (data-driven patterns, phases, charging, reactions) · Fourfold Matrix ✅ · Echo Archive ✅ · Companion management ✅ (recruit, active companion, companion combat, levels) · Relationships ✅ · Reawakening ✅ · Mochi ✅ · Loot ✅ · Inventory/Equipment ✅ · Forge ✅ · Quests ✅ (main chain + personal + story quests) · The Lantern ✅ (room banter queue) · Endings ✅ · Narrative ✅ · Save/load ✅ · Audio ✅ (procedural SFX + generative music) · Settings ✅ · Diagnostics ◐ (perf overlay `?debug`).
 
 ## Persistence
 `SaveSystem` stores a checksummed envelope (FNV-1a) in localStorage (Capacitor Preferences later). It keeps a rolling backup of the last good save, recovers from a corrupt primary, migrates versions (v1→v4 implemented and tested), and saves after every meaningful action, on `pagehide` and on `visibilitychange`. The **entire combat state is serialisable**, so a battle interrupted by an app kill resumes exactly.
@@ -42,3 +43,9 @@ Game state ✅ · World/environment ✅ · Player controller ✅ (tap-to-move) �
 - Content goes in data, never in `if (enemy.id === …)`.
 - Rules are pure and deterministic given an RNG state, so tests seed everything.
 - UI elements that tests use carry `data-testid`.
+
+## Build and delivery
+- `vite build` emits three chunks: engine/UI, `content` (all of `src/data`), and `three`.
+- Production builds expose no test hooks; `core/testhooks.ts` enables them only in dev or with `?e2e`.
+- The service worker is registered only in production, over http(s), outside Capacitor and outside e2e runs.
+- CI: `.github/workflows/ci.yml`.
