@@ -41,10 +41,11 @@ export interface ContentPack {
 /** Independent companion interactions in the Lantern sanctuary. */
 export interface LanternBanter {
   id: string;
-  room: 'lounge' | 'workshop' | 'engine' | 'archive' | 'training' | 'observatory' | 'mochi' | 'rooms';
+  room: 'rooftop' | 'lounge' | 'workshop' | 'engine' | 'archive' | 'training' | 'observatory' | 'mochi' | 'rooms';
   requires: import('../../core/types').Condition;
   lines: import('../../core/types').DialogueLine[];
   effects?: import('../../core/types').StoryEffect[];
+  choices?: import('../../core/types').SceneDef['choices'];
 }
 
 /** Main or personal quest: the first step whose `done` condition is false is current. */

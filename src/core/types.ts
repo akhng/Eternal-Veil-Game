@@ -239,7 +239,8 @@ export type StoryEffect =
   | { type: 'card'; cardId: string; count?: number }   // a memory becomes a Resonance Card
   | { type: 'item'; templateId: string }               // a gift (always protected if unique)
   | { type: 'aspect'; id: string }                     // a primordial aspect (story)
-  | { type: 'quest'; id: string; step: string };       // advance a personal quest
+  | { type: 'quest'; id: string; step: string }        // advance a personal quest
+  | { type: 'romance'; character: string };            // an optional, player-chosen romantic turn (only if the character is open to it and the bond is deep enough)
 
 export interface SceneDef {
   id: string;
@@ -250,6 +251,8 @@ export interface SceneDef {
   /** Effects normally apply only the first time a scene is seen (no farming). Set for small,
    *  harmless repeatable rewards such as Mochi's treats. */
   repeatEffects?: boolean;
+  /** Optional reply at the end of a scene. Every option continues the story; none is ever required. */
+  choices?: { label: string; effects?: StoryEffect[] }[];
 }
 
 export type Condition =
@@ -260,6 +263,7 @@ export type Condition =
   | { any: Condition[] }
   | { stage: { character: string; atLeast: RelStage } }
   | { recruited: string }
+  | { romance: string }
   | { aspects: number }
   | { count: { of: Condition[]; atLeast: number } }
   | { level: number };
@@ -280,6 +284,8 @@ export interface PoiDef {
   repeatable?: boolean;
   puzzle?: string;                 // environmental puzzle id (see data/puzzles)
   npc?: string;                    // render an NPC/creature model at this marker
+  lanternRoom?: string;            // a room of the Lantern: plays the next unseen companion interaction
+  opens?: 'quests' | 'evidence' | 'enemies' | 'codex' | 'deck' | 'gear' | 'identity' | 'bonds'; // opens a journal view after the scene
 }
 
 export type MinigameId = 'neuralBreach' | 'mochiDiscovery' | 'echoDeduction' | 'resonanceAlign' | 'shadowPursuit' | 'socialGambit';

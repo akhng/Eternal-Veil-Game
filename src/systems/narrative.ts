@@ -2,7 +2,7 @@ import type { GameState } from '../core/state';
 import type { StoryEffect } from '../core/types';
 import type { EventBus } from '../core/events';
 import { recordEvidence } from './archive';
-import { applyRelationship } from './relationships';
+import { applyRelationship, canBecomeRomantic } from './relationships';
 import { ZONES, MAIN_QUEST } from '../data/world';
 import { check } from './conditions';
 import { CARDS } from '../data/cards';
@@ -55,6 +55,11 @@ export function applyStoryEffects(game: GameState, effects: StoryEffect[] | unde
       case 'quest': {
         const q = (game.quests[fx.id] ??= []);
         if (!q.includes(fx.step)) q.push(fx.step);
+        break;
+      }
+      case 'romance': {
+        // Optional and player-chosen: only possible for characters open to it, at 'unspoken' or deeper.
+        if (canBecomeRomantic(game, fx.character)) game.relationships[fx.character].romance = true;
         break;
       }
       case 'travel': travel(game, fx.world, fx.zone); break;

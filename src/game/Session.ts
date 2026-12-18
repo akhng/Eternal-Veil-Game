@@ -4,7 +4,7 @@ import { SaveSystem, StorageAdapter } from '../core/save';
 import { createRng } from '../core/rng';
 import type { PoiDef, LootDrop, Condition, MinigameId } from '../core/types';
 import { check } from '../systems/conditions';
-import { ENCOUNTERS, SCENES, ZONES, COMBAT_BUFFS } from '../data/world';
+import { ENCOUNTERS, SCENES, ZONES, COMBAT_BUFFS, LANTERN } from '../data/world';
 import { ENEMIES } from '../data/enemies';
 import { CARDS } from '../data/cards';
 import { CombatEngine } from '../systems/combat/CombatEngine';
@@ -23,7 +23,7 @@ import { applyRelationship } from '../systems/relationships';
 // gameplay loop testable headlessly (see tests/loop.test.ts).
 
 export type PoiAction =
-  | { type: 'scene'; scene: string; then?: PoiAction }
+  | { type: 'scene'; scene: string; then?: PoiAction; opens?: PoiDef['opens'] }
   | { type: 'encounter'; encounter: string; minigame?: { type: MinigameId; pitch: string } }
   | { type: 'minigame'; minigame: MinigameId; poi: string }
   | { type: 'puzzle'; puzzle: string; poi: string }
@@ -74,13 +74,23 @@ export class Session {
       const mg = enc.minigame && !this.state.minigamesDone[enc.id] ? { type: enc.minigame.type, pitch: enc.minigame.pitch } : undefined;
       return { type: 'encounter', encounter: enc.id, minigame: mg };
     }
+    if (poi.lanternRoom) {
+      const b = this.nextBanter(poi.lanternRoom);
+      if (b) return { type: 'scene', scene: b };
+    }
     let scene = poi.scene;
     const after = poi.sceneAfter ? (Array.isArray(poi.sceneAfter) ? poi.sceneAfter : [poi.sceneAfter]) : [];
     for (const a of after) if (this.conditionMet(a.when)) scene = a.scene;
     // Portals only play their scene the first time.
     if (scene && poi.travel && this.visited(poi.id)) scene = undefined;
-    if (scene) return { type: 'scene', scene, then: travelAct };
+    if (scene) return { type: 'scene', scene, then: travelAct, opens: poi.opens };
     return travelAct ?? { type: 'none' };
+  }
+
+  /** The Lantern: the next companion interaction for a room that has not been seen yet. */
+  nextBanter(room: string): string | null {
+    const b = LANTERN.find((x) => x.room === room && !this.state.lantern.seen.includes(x.id) && check(this.state, x.requires));
+    return b ? b.id : null;
   }
 
   private conditionMet(c: Condition) {
@@ -93,13 +103,27 @@ export class Session {
     const sc = SCENES[sceneId];
     if (!sc) throw new Error(`Unknown scene ${sceneId}`);
     if (!this.state.flags[`seen_${sceneId}`] || sc.repeatEffects) applyStoryEffects(this.state, sc.effects, this.bus);
+    if (LANTERN.some((b) => b.id === sceneId) && !this.state.lantern.seen.includes(sceneId)) this.state.lantern.seen.push(sceneId);
     this.state.flags[`seen_${sceneId}`] = true;
     for (const ev of updateLivingTreasures(this.state, null)) this.bus.emit({ type: 'living', ...ev });
     this.save();
   }
 
+  /** An optional reply at the end of a scene (see SceneDef.choices). Each scene's reply is chosen once. */
+  chooseOption(sceneId: string, index: number) {
+    const opt = SCENES[sceneId]?.choices?.[index];
+    if (!opt) throw new Error(`Unknown choice ${sceneId}#${index}`);
+    const key = `chose_${sceneId}`;
+    if (this.state.flags[key] === undefined) {
+      applyStoryEffects(this.state, opt.effects, this.bus);
+      this.state.flags[key] = index;
+    }
+    this.save();
+  }
+
   doTravel(world: 'kasumi' | 'veil', zone: string) {
     travel(this.state, world, zone);
+    if (zone === 'the_lantern') this.state.lantern.visits++;
     this.save();
   }
 

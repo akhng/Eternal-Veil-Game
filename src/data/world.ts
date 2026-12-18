@@ -1,6 +1,6 @@
 import type { ZoneDef, EncounterDef, SceneDef, Condition, StatusId } from '../core/types';
 import { PACKS } from './packs';
-import type { QuestDef } from './packs/types';
+import type { QuestDef, LanternBanter } from './packs/types';
 
 // ------------------------------------------------------------------ Zones
 export const ZONES: Record<string, ZoneDef> = {
@@ -8,7 +8,7 @@ export const ZONES: Record<string, ZoneDef> = {
     id: 'lantern_row', world: 'kasumi', theme: 'lantern_row', mirror: 'ash', name: 'Lantern Row', subtitle: 'Kasumi-9 · Undercity Market District',
     spawn: [-11, 1], bounds: [-13, 13, -5, 5],
     pois: [
-      { id: 'noodle_stand', label: 'Old Hama\'s Noodles', kind: 'npc', pos: [-7, -3], scene: 'noodles', repeatable: true },
+      { id: 'noodle_stand', label: 'Old Hama\'s Noodles', kind: 'npc', pos: [-7, -3], scene: 'noodles', sceneAfter: { when: { all: [{ recruited: 'elara' }, { notFlag: 'elara_dumpling' }] }, scene: 'elara_dumpling' }, repeatable: true },
       { id: 'memorial_wall', label: 'Memorial Wall', kind: 'evidence', pos: [-3, 3.2], scene: 'memorial' },
       { id: 'maintenance_tablet', label: 'Discarded Tablet', kind: 'evidence', pos: [2, -3.2], scene: 'tablet' },
       { id: 'kr7', label: 'KR-7 Warden', kind: 'encounter', pos: [6, 0.5], encounter: 'kr7_patrol', hiddenWhen: { flag: 'wisp_freed' }, repeatable: true },
@@ -180,6 +180,7 @@ export const SCENES: Record<string, SceneDef> = {
       { speaker: 'narrator', text: 'He dissolves into light — not scattered, but carried. Far away, in a city that never remembers, someone wakes up with a name.' },
       { speaker: 'mochi', text: 'He\'ll be okay. I can smell it. ...I can also smell coffee. From the other world. That\'s new.', mood: 'wise' },
     ],
+    effects: [{ type: 'aspect', id: 'aspect_hearth' }],
   },
   empty_throne: {
     id: 'empty_throne',
@@ -257,6 +258,9 @@ export const MAIN_QUEST: { id: string; text: string; done: Condition }[] = [
 /** Main and personal quests contributed by content packs (see data/story.ts for the main arc). */
 export const QUESTS: QuestDef[] = [];
 
+/** Independent companion interactions in the Lantern, keyed by banter id (each is also a scene). */
+export const LANTERN: LanternBanter[] = [];
+
 for (const p of PACKS) {
   Object.assign(ZONES, p.zones ?? {});
   Object.assign(ENCOUNTERS, p.encounters ?? {});
@@ -264,5 +268,9 @@ for (const p of PACKS) {
   Object.assign(SPEAKERS, p.speakers ?? {});
   Object.assign(COMBAT_BUFFS, p.buffs ?? {});
   QUESTS.push(...(p.quests ?? []));
+  for (const b of p.lantern ?? []) {
+    LANTERN.push(b);
+    SCENES[b.id] = { id: b.id, lines: b.lines, effects: b.effects, choices: b.choices };
+  }
 }
 for (const p of PACKS) for (const [zone, pois] of Object.entries(p.poiAdds ?? {})) ZONES[zone]?.pois.push(...pois);

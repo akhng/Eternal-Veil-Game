@@ -79,7 +79,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     id: 'kael', name: 'Kael', world: 'veil', role: 'Nameless Wanderer', color: '#9aa7b8',
     silhouette: 'Patchwork cloak, blindfold he never explains', romanceOpen: false,
     weights: { trust: 1, attachment: 0.6, understanding: 1.6, compatibility: 0.8 }, stageThresholds: [1, 10, 24, 40, 60],
-    boundaries: 'A friendship-only arc: brotherly loyalty, never romance.', inSlice: false,
+    boundaries: 'A friendship-only arc: family loyalty, never romance.', inSlice: false,
   },
 };
 

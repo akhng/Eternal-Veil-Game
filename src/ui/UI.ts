@@ -291,11 +291,13 @@ export class UI {
 
   private async runAction(action: PoiAction, poiId: string): Promise<void> {
     switch (action.type) {
-      case 'scene':
+      case 'scene': {
         await this.playScene(action.scene);
         if (action.then) await this.runAction(action.then, poiId);
         else this.afterExploreAction();
+        if (action.opens) this.openJournal(action.opens);
         return;
+      }
       case 'travel':
         await this.travel(action.world, action.zone);
         return;
@@ -409,11 +411,24 @@ export class UI {
         box.append(h('div.text', { style: line.speaker === 'narrator' ? { fontStyle: 'italic', color: '#d8d0ff' } : {} }, line.text), h('div.next', {}, i < sc.lines.length - 1 ? 'tap ▸' : 'tap to continue ▸'));
         if (line.speaker === 'mochi') this.r.react('mochi', line.mood === 'happy' ? 'happy' : 'bark');
       };
+      const finish = () => { wrap.remove(); this.session.completeScene(id); resolve(); };
+      const offerChoices = () => {
+        clear(box);
+        box.append(h('div.text', {}, 'How do you answer?'),
+          h('div.row.choices', {}, ...sc.choices!.map((c, ci) => h('button.btn' + (ci === 0 ? '.primary' : '.ghost'), {
+            'data-choice': String(ci),
+            onclick: (e: Event) => { e.stopPropagation(); this.session.chooseOption(id, ci); finish(); },
+          }, c.label))));
+      };
+      let choosing = false;
       wrap.addEventListener('click', () => {
+        if (choosing) return;
         this.audio.sfx('tap');
         i++;
-        if (i >= sc.lines.length) { wrap.remove(); this.session.completeScene(id); resolve(); }
-        else render();
+        if (i >= sc.lines.length) {
+          if (sc.choices?.length && this.session.state.flags[`chose_${id}`] === undefined) { choosing = true; offerChoices(); }
+          else finish();
+        } else render();
       });
       render();
     });
