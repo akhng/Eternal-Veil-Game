@@ -1,0 +1,9 @@
+{
+  "name": "The Eternal Veil",
+  "short_name": "Eternal Veil",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0b0716",
+  "theme_color": "#0b0716",
+  "start_url": "./"
+}
