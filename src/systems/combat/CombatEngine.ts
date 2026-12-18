@@ -12,6 +12,8 @@ import { findCombos } from './synergy';
 import { evaluateHit, behaviourReaction, confirmBehaviour } from './weakness';
 import { recordEvidence, setLayer } from '../archive';
 import { computeStats } from '../progression';
+import { CHARACTERS } from '../../data/characters';
+import { relationship, STAGES } from '../relationships';
 
 // ======================================================================================
 // RESONANCE ENGINE — turn-based card combat across two overlapping realities.
@@ -38,7 +40,12 @@ export interface CombatEnemy {
   damageMult: number;
   fractured: boolean;
   distracted: boolean;
+  adapted?: ElementId[];               // adaptive AI: elements it has learned to resist
+  delayQueued?: boolean;               // the queued intent was pushed back by Delay
+  cannotDelay?: boolean;               // the current intent was already delayed once
 }
+
+export interface CombatCompanion { id: string; cooldown: number; uses: number; level: number; combos: number }
 
 export interface CombatLog { text: string; tone: 'info' | 'good' | 'bad' | 'mochi' | 'discovery' | 'combo' }
 
@@ -47,7 +54,7 @@ export interface CombatState {
   enemyId: string;
   turn: number;
   reality: Reality;
-  player: { hp: number; maxHp: number; block: number; resonance: number; maxResonance: number; carryBlock?: number };
+  player: { hp: number; maxHp: number; block: number; resonance: number; maxResonance: number; carryBlock?: number; statuses?: Partial<Record<StatusId, number>> };
   power: Partial<Record<ElementId, number>>;
   enemy: CombatEnemy;
   hand: string[];
@@ -66,6 +73,19 @@ export interface CombatState {
   lootLuck: number;
   buffs: string[];
   switches: number;
+  elementPlays?: Partial<Record<ElementId, number>>;
+  companion?: CombatCompanion | null;
+}
+
+/** Companion level from battles fought together (personal progression). */
+export function companionLevel(game: GameState, id: string): number {
+  return Math.min(5, 1 + Math.floor((game.companionXp?.[id] ?? 0) / 3));
+}
+
+/** Scales an ability's numbers by companion level (+10% per level above 1). */
+function scaleEffects(effects: Effect[], level: number): Effect[] {
+  const m = 1 + (level - 1) * 0.1;
+  return effects.map((e) => ('amount' in e && (e.kind === 'damage' || e.kind === 'block' || e.kind === 'heal') ? { ...e, amount: Math.round(e.amount * m) } : e));
 }
 
 export interface OriginActions {
@@ -104,7 +124,14 @@ export class CombatEngine {
       hand: [], draw: shuffle(rng, game.deck.map((c) => c.uid)), discard: [], cardIds, chain: null,
       mochi: { gauge: stats.mochiGaugeStart, used: [], guardianUsed: false },
       revealed: 0, log: [], rng, outcome: null, plays: [], combosThisBattle: [], observed: [], lootLuck: 0, buffs, switches: 0,
+      elementPlays: {}, companion: null,
     };
+    const active = game.companions.active;
+    if (active && CHARACTERS[active]?.combat && game.companions.recruited.includes(active)) {
+      state.companion = { id: active, cooldown: 0, uses: 0, level: companionLevel(game, active), combos: 0 };
+    }
+    state.player.statuses = {};
+    state.enemy.adapted = [];
     game.combat = state;
     game.stats.battles++;
     knowledge(game, def.id).encounters++;
@@ -170,6 +197,8 @@ export class CombatEngine {
     this.game.player.identity[ELEMENTS[card.element].identity] += 1;
     if (s.reality === 'veil') this.game.player.identity.arcana += 1;
     s.mochi.gauge = Math.min(MOCHI_GAUGE_MAX, s.mochi.gauge + 1);
+    s.elementPlays ??= {};
+    s.elementPlays[card.element] = (s.elementPlays[card.element] ?? 0) + 1;
     const face = card.faces[s.reality];
     this.log(`${card.name} (${this.realityName()}): ${face.text}`, 'info');
     this.bus?.emit({ type: 'cardPlayed', cardId: card.id, element: card.element, reality: s.reality });
@@ -201,8 +230,22 @@ export class CombatEngine {
       this.applyEffects(combo.effects, undefined);
     }
     s.chain = combos.length ? null : card.element; // a combo consumes the chain
+    this.checkAdaptation(card.element);
     this.checkObservations();
     return true;
+  }
+
+  /** Adaptive AI: an enemy that sees you lean on one element learns to blunt it. */
+  private checkAdaptation(el: ElementId) {
+    const s = this.s;
+    const a = this.def.adaptive;
+    if (!a || s.outcome) return;
+    s.enemy.adapted ??= [];
+    if (s.enemy.adapted.includes(el) || (s.elementPlays?.[el] ?? 0) < a.threshold) return;
+    s.enemy.adapted.push(el);
+    this.log(`${this.def.name} ADAPTS to your ${ELEMENTS[el].name}: ${a.text} (${ELEMENTS[el].name} now deals x${a.mult}. Vary your elements.)`, 'bad');
+    if (a.counterIntent && !s.enemy.queued && this.def.intents[a.counterIntent]) s.enemy.queued = a.counterIntent;
+    this.bus?.emit({ type: 'adapted', enemyId: this.def.id, element: el });
   }
 
   applyEffects(effects: Effect[], element: ElementId | undefined) {
@@ -214,14 +257,41 @@ export class CombatEngine {
           const el = fx.element ?? element;
           let base = fx.amount + (fx.element ? (s.power[fx.element] ?? 0) : 0);
           if (fx.vsTag && this.traits().tags.includes(fx.vsTag.tag)) base *= fx.vsTag.mult;
-          this.damageEnemy(base, fx.element ? el : undefined);
+          const dealt = this.damageEnemy(base, fx.element ? el : undefined);
+          if (fx.drain && dealt > 0) {
+            const heal = Math.round(dealt * fx.drain);
+            s.player.hp = Math.min(s.player.maxHp, s.player.hp + heal);
+            this.log(`Drained ${heal} HP.`, 'good');
+          }
           break;
         }
         case 'block': s.player.block += fx.amount; break;
         case 'heal': s.player.hp = Math.min(s.player.maxHp, s.player.hp + fx.amount); break;
         case 'status':
           if (fx.target === 'enemy') this.addStatus(fx.status, fx.stacks);
+          else { s.player.statuses ??= {}; s.player.statuses[fx.status] = (s.player.statuses[fx.status] ?? 0) + fx.stacks; }
           break;
+        case 'selfDamage': {
+          const loss = Math.min(fx.amount, s.player.hp - 1); // a sacrifice never kills you
+          if (loss > 0) { s.player.hp -= loss; this.log(`You pay ${loss} HP.`, 'bad'); this.bus?.emit({ type: 'damage', target: 'player', amount: loss }); }
+          break;
+        }
+        case 'reveal':
+          s.revealed = Math.max(s.revealed, fx.turns);
+          this.log(`Revealed: its next ${fx.turns} intents.`, 'good');
+          break;
+        case 'delay': {
+          const intent = this.intentDef();
+          if (s.enemy.cannotDelay) { this.log(`${intent.name} was already delayed once — it will not wait again.`, 'info'); break; }
+          if (!s.enemy.intentCancelled) {
+            s.enemy.intentCancelled = true;
+            s.enemy.delayQueued = true;
+            // The postponed intent replaces the next one; a charge already queued is pushed back too.
+            s.enemy.queued = s.enemy.intent;
+            this.log(`Delayed: ${intent.name} slips into next turn.`, 'good');
+          }
+          break;
+        }
         case 'stripBlock':
           if (s.enemy.block > 0) { this.log(`Shattered ${s.enemy.block} Block.`, 'good'); s.enemy.block = 0; }
           break;
@@ -265,13 +335,16 @@ export class CombatEngine {
       mult *= r;
     }
     mult *= traits.damageTakenMult ?? 1;
-    if ((e.statuses.exposed ?? 0) > 0) { mult *= 1.25; e.statuses.exposed!--; }
+    if (element && e.adapted?.includes(element) && this.def.adaptive) mult *= this.def.adaptive.mult;
+    const wasExposed = (e.statuses.exposed ?? 0) > 0;
+    if (wasExposed) mult *= 1.25;
     if ((e.statuses.staggered ?? 0) > 0) mult *= 1.25;
     let dmg = Math.max(0, Math.round(amount * mult));
-    if (ev.exposes) e.statuses.exposed = Math.max(e.statuses.exposed ?? 0, 1);
     const absorbed = Math.min(e.block, dmg);
     e.block -= absorbed;
     dmg -= absorbed;
+    if (wasExposed && dmg > 0) e.statuses.exposed!--; // Exposed is only spent by a hit that lands
+    if (ev.exposes) e.statuses.exposed = Math.max(e.statuses.exposed ?? 0, 1);
     e.hp = Math.max(0, e.hp - dmg);
     this.bus?.emit({ type: 'damage', target: 'enemy', amount: dmg, element });
     this.log(`Dealt ${dmg} damage${absorbed ? ` (${absorbed} blocked)` : ''}${mult !== 1 ? ` [x${mult.toFixed(2)}]` : ''}.`, dmg > 0 ? 'good' : 'info');
@@ -304,7 +377,9 @@ export class CombatEngine {
     const a = MOCHI_ABILITIES[id];
     if (s.outcome) return { ok: false, reason: 'Battle over' };
     if (a.passive) return { ok: false, reason: 'Passive' };
-    if (this.game.player.level < a.unlockLevel) return { ok: false, reason: `Unlocks at level ${a.unlockLevel}` };
+    if (id === 'ultimate_cuteness') {
+      if (!this.game.flags.mochi_ultimate && this.game.player.level < a.unlockLevel) return { ok: false, reason: 'Locked — Mochi is still remembering what he is' };
+    } else if (this.game.player.level < a.unlockLevel) return { ok: false, reason: `Unlocks at level ${a.unlockLevel}` };
     if (a.oncePerBattle && s.mochi.used.includes(id)) return { ok: false, reason: 'Used this battle' };
     if (s.mochi.gauge < a.cost) return { ok: false, reason: `Needs ${a.cost} Mochi gauge` };
     return { ok: true, reason: '' };
@@ -350,7 +425,58 @@ export class CombatEngine {
         break;
       }
       case 'reality_paws': this.switchReality(true); this.drawCards(1); break;
+      case 'ultimate_cuteness': {
+        // The guardian imprint flares: nothing in either world can bring itself to strike.
+        if (!s.enemy.intentCancelled) { s.enemy.intentCancelled = true; this.log(`${this.def.name} cannot bring itself to attack.`, 'good'); }
+        s.enemy.statuses.staggered = 1;
+        s.player.hp = Math.min(s.player.maxHp, s.player.hp + 10);
+        s.player.resonance += 1;
+        break;
+      }
       default: break;
+    }
+    return true;
+  }
+
+  // ------------------------------------------------------------------ Companion
+  companionDef() { const c = this.s.companion; return c ? CHARACTERS[c.id] : null; }
+
+  companionAvailable(): { ok: boolean; reason: string } {
+    const s = this.s;
+    const c = s.companion;
+    if (!c) return { ok: false, reason: 'No companion with you' };
+    if (s.outcome) return { ok: false, reason: 'Battle over' };
+    if (c.cooldown > 0) return { ok: false, reason: `Ready in ${c.cooldown} turn${c.cooldown > 1 ? 's' : ''}` };
+    return { ok: true, reason: '' };
+  }
+
+  /** True if the companion's relationship-based upgrade is unlocked. */
+  companionBond(): boolean {
+    const def = this.companionDef();
+    if (!def?.combat) return false;
+    return STAGES.indexOf(relationship(this.game, def.id).stage) >= STAGES.indexOf(def.combat.bond.stage);
+  }
+
+  useCompanion(): boolean {
+    if (!this.companionAvailable().ok) return false;
+    const s = this.s;
+    const c = s.companion!;
+    const def = this.companionDef()!;
+    const cb = def.combat!;
+    c.cooldown = cb.ability.cooldown;
+    c.uses++;
+    this.log(`${def.name} — ${cb.ability.name}: "${cb.ability.line}"`, 'combo');
+    this.bus?.emit({ type: 'companion', id: def.id, ability: cb.ability.name, combo: false });
+    this.applyEffects(scaleEffects(cb.ability.effects, c.level), undefined);
+    if (!s.outcome && this.companionBond()) this.applyEffects(cb.bond.effects, undefined);
+    // Signature combination: answer your own card of the companion's element.
+    if (!s.outcome && s.chain === cb.combo.element) {
+      c.combos++;
+      this.game.stats.combos++;
+      this.log(`SIGNATURE COMBINATION — ${cb.combo.name}! ${cb.combo.text}`, 'combo');
+      this.bus?.emit({ type: 'companion', id: def.id, ability: cb.combo.name, combo: true });
+      this.applyEffects(scaleEffects(cb.combo.effects, c.level), undefined);
+      s.chain = null;
     }
     return true;
   }
@@ -437,7 +563,8 @@ export class CombatEngine {
     }
     const phase = def.phases.find((p) => p.id === e.phase)!;
     if (phase.regenPerTurn) {
-      if (e.regenStopped || (e.statuses.preserved ?? 0) > 0) this.log('His memories are held still — no regeneration.', 'good');
+      if ((e.statuses.disrupted ?? 0) > 0) { this.log(`Disrupted: ${def.name}'s regeneration fails.`, 'good'); e.statuses.disrupted!--; }
+      else if (e.regenStopped || (e.statuses.preserved ?? 0) > 0) this.log('His memories are held still — no regeneration.', 'good');
       else { e.hp = Math.min(e.maxHp, e.hp + phase.regenPerTurn); this.log(`${def.name} burns a memory: +${phase.regenPerTurn} HP.`, 'bad'); }
     }
     if ((e.statuses.preserved ?? 0) > 0) e.statuses.preserved!--;
@@ -454,8 +581,13 @@ export class CombatEngine {
         this.damagePlayer(Math.round(dmg), intent.name);
         if (s.outcome) return;
       }
-      if (intent.block) e.block += intent.block;
-      if (intent.heal) e.hp = Math.min(e.maxHp, e.hp + intent.heal);
+      if ((intent.block || intent.heal) && (e.statuses.disrupted ?? 0) > 0) {
+        e.statuses.disrupted!--;
+        this.log(`Disrupted: ${intent.name} fails to take hold.`, 'good');
+      } else {
+        if (intent.block) e.block += intent.block;
+        if (intent.heal) e.hp = Math.min(e.maxHp, e.hp + intent.heal);
+      }
       if (intent.followUp) e.queued = intent.followUp;
       if (!intent.damage) this.log(`${def.name}: ${intent.name}.`, 'info');
     }
@@ -473,7 +605,8 @@ export class CombatEngine {
       this.log(`PHASE — ${target.name}. ${target.enterText ?? ''}`, 'bad');
       this.bus?.emit({ type: 'phase', enemyId: def.id, phase: target.id, text: target.enterText });
     }
-    if (e.queued) { e.intent = e.queued; e.queued = null; }
+    e.cannotDelay = false;
+    if (e.queued) { e.intent = e.queued; e.queued = null; e.cannotDelay = !!e.delayQueued; e.delayQueued = false; }
     else {
       const p = def.phases.find((x) => x.id === e.phase)!;
       e.intent = p.pattern[e.patternIdx % p.pattern.length];
@@ -486,6 +619,13 @@ export class CombatEngine {
     s.player.block = s.player.carryBlock ?? 0; // e.g. Loyal Guardian's shield survives into your turn
     s.player.carryBlock = 0;
     s.player.resonance = s.player.maxResonance;
+    const regrowth = s.player.statuses?.regrowth ?? 0;
+    if (regrowth > 0) {
+      s.player.hp = Math.min(s.player.maxHp, s.player.hp + regrowth);
+      s.player.statuses!.regrowth = regrowth - 1;
+      this.log(`Regrowth heals ${regrowth}.`, 'good');
+    }
+    if (s.companion && s.companion.cooldown > 0) s.companion.cooldown--;
     this.drawCards(HAND_SIZE);
     this.checkObservations();
   }

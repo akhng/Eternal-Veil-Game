@@ -1,9 +1,11 @@
-import type { ZoneDef, EncounterDef, SceneDef, Condition } from '../core/types';
+import type { ZoneDef, EncounterDef, SceneDef, Condition, StatusId } from '../core/types';
+import { PACKS } from './packs';
+import type { QuestDef } from './packs/types';
 
 // ------------------------------------------------------------------ Zones
 export const ZONES: Record<string, ZoneDef> = {
   lantern_row: {
-    id: 'lantern_row', world: 'kasumi', name: 'Lantern Row', subtitle: 'Kasumi-9 · Undercity Market District',
+    id: 'lantern_row', world: 'kasumi', theme: 'lantern_row', mirror: 'ash', name: 'Lantern Row', subtitle: 'Kasumi-9 · Undercity Market District',
     spawn: [-11, 1], bounds: [-13, 13, -5, 5],
     pois: [
       { id: 'noodle_stand', label: 'Old Hama\'s Noodles', kind: 'npc', pos: [-7, -3], scene: 'noodles', repeatable: true },
@@ -11,19 +13,22 @@ export const ZONES: Record<string, ZoneDef> = {
       { id: 'maintenance_tablet', label: 'Discarded Tablet', kind: 'evidence', pos: [2, -3.2], scene: 'tablet' },
       { id: 'kr7', label: 'KR-7 Warden', kind: 'encounter', pos: [6, 0.5], encounter: 'kr7_patrol', hiddenWhen: { flag: 'wisp_freed' }, repeatable: true },
       { id: 'veil_tear', label: 'Tear in the Veil', kind: 'portal', pos: [11, 0], requires: { flag: 'kr7_defeated' }, scene: 'tear_open', travel: { world: 'veil', zone: 'kingdom_of_ash' }, repeatable: true },
-      { id: 'cafe', label: 'Café Ember & Thread', kind: 'npc', pos: [-1, 3.2], requires: { flag: 'hollow_king_remembered' }, scene: 'gentleman_meeting', sceneAfter: { when: { flag: 'met_gentleman' }, scene: 'gentleman_coffee' }, repeatable: true },
+      { id: 'cafe', label: 'Café Ember & Thread', kind: 'npc', pos: [-1, 3.2], requires: { flag: 'hollow_king_remembered' }, scene: 'gentleman_meeting', sceneAfter: [
+        { when: { flag: 'met_gentleman' }, scene: 'gentleman_coffee' },
+        { when: { all: [{ flag: 'has_cooled_ember' }, { notFlag: 'gentleman_joined' }] }, scene: 'gentleman_joins' },
+      ], repeatable: true },
     ],
   },
   kingdom_of_ash: {
-    id: 'kingdom_of_ash', world: 'veil', name: 'Kingdom of Ash', subtitle: 'The Veil · First of the Seven Realms',
+    id: 'kingdom_of_ash', world: 'veil', theme: 'ash', mirror: 'lantern_row', name: 'Kingdom of Ash', subtitle: 'The Veil · First of the Seven Realms',
     spawn: [-10, 0], bounds: [-13, 13, -5, 5],
     pois: [
       { id: 'return_tear', label: 'Way Home', kind: 'portal', pos: [-12, -3], travel: { world: 'kasumi', zone: 'lantern_row' }, repeatable: true },
       { id: 'ash_statue', label: 'Ash Statue', kind: 'evidence', pos: [-5, 3], scene: 'statue' },
-      { id: 'ash_courtyard', label: 'Ashen Courtyard', kind: 'discovery', pos: [0, -3], minigame: 'mochiDiscovery', repeatable: true },
+      { id: 'ash_courtyard', label: 'Ashen Courtyard', kind: 'discovery', pos: [0, -3], minigame: 'mochiDiscovery', minigameReward: { evidence: 'king_true_name', flag: 'buff_mochi_ring', scene: 'courtyard_found', repeatScene: 'courtyard_empty' }, repeatable: true },
       { id: 'wisp', label: 'Freed Wisp', kind: 'npc', pos: [3, 3], requires: { flag: 'wisp_freed' }, scene: 'wisp', repeatable: true },
       { id: 'throne', label: 'Throne of Cinders', kind: 'boss', pos: [9, 0], encounter: 'hollow_king', hiddenWhen: { flag: 'hollow_king_remembered' } },
-      { id: 'kings_rest', label: 'An Empty Throne', kind: 'evidence', pos: [9, 0], requires: { flag: 'hollow_king_remembered' }, scene: 'empty_throne', repeatable: true },
+      { id: 'kings_rest', label: 'An Empty Throne', kind: 'evidence', pos: [9, 0], requires: { flag: 'hollow_king_remembered' }, scene: 'empty_throne', sceneAfter: { when: { all: [{ flag: 'met_gentleman' }, { notFlag: 'has_cooled_ember' }] }, scene: 'cooled_ember' }, repeatable: true },
     ],
   },
 };
@@ -40,13 +45,14 @@ export const ENCOUNTERS: Record<string, EncounterDef> = {
   hollow_king: {
     id: 'hollow_king', enemy: 'hollow_king', tier: 'boss', startReality: 'veil',
     introScene: 'king_intro', victoryScene: 'king_fallen', resolvedScene: 'king_remembered',
+    flagBuffs: [{ flag: 'buff_mochi_ring', buff: 'mochi_found_ring' }],
     victoryFlags: ['hollow_king_defeated'], resolvedFlags: ['hollow_king_defeated', 'hollow_king_remembered', 'reawakening_gentleman'],
     repeatable: true,
   },
 };
 
 /** Optional combat buffs earned outside combat (mini-games, story). */
-export const COMBAT_BUFFS: Record<string, { name: string; text: string; enemyStatus?: { status: 'exposed' | 'chill' | 'burn'; stacks: number }; playerBlock?: number }> = {
+export const COMBAT_BUFFS: Record<string, { name: string; text: string; enemyStatus?: { status: StatusId; stacks: number }; playerBlock?: number }> = {
   firewall_breached: { name: 'Firewall Breached', text: 'KR-7 starts Exposed (2): it takes +25% damage for 2 hits.', enemyStatus: { status: 'exposed', stacks: 2 } },
   mochi_found_ring: { name: 'Scent of a Name', text: 'Mochi knows where the King is weakest: start with 6 Block.', playerBlock: 6 },
 };
@@ -72,6 +78,7 @@ export const SCENES: Record<string, SceneDef> = {
       { speaker: 'hama', text: 'Careful tonight. Aether Dynamics drones have been sweeping the Row since midnight. Looking for someone with your face, kid.' },
     ],
     effects: [{ type: 'mochiTreat', amount: 1 }],
+    repeatEffects: true,
   },
   memorial: {
     id: 'memorial', title: 'The Memorial Wall',
@@ -191,6 +198,30 @@ export const SCENES: Record<string, SceneDef> = {
       { type: 'relationship', character: 'gentleman', deltas: { trust: 1, understanding: 2 }, memory: 'Two coffees, one "by mistake".' },
     ],
   },
+  cooled_ember: {
+    id: 'cooled_ember', title: 'A Cooled Ember',
+    lines: [
+      { speaker: 'narrator', text: 'In the ash beneath the empty throne, a single ember has cooled into something like amber. It is still faintly warm. It smells, impossibly, of coffee.' },
+      { speaker: 'mochi', text: 'This is HIS. The coffee man. We should bring it to him. ...Gently. It\'s a feeling, not a rock.', mood: 'wise' },
+    ],
+    effects: [{ type: 'flag', key: 'has_cooled_ember', value: true }],
+  },
+  gentleman_joins: {
+    id: 'gentleman_joins', cinematic: true, title: 'The Second Cup',
+    lines: [
+      { speaker: 'narrator', text: 'You set the cooled ember on the counter. The Gentleman goes very still.' },
+      { speaker: 'gentleman', text: 'I know this. I don\'t know HOW I know this. It feels like... the last warm thing I chose to keep.' },
+      { speaker: 'gentleman', text: 'You have been somewhere I cannot remember, doing something that matters. If a fire that does not consume is any use to you — I would like to come.' },
+      { speaker: 'gentleman', text: 'Keep the spare cup. I seem to always make one too many.' },
+      { speaker: 'mochi', text: 'He\'s coming! Also he gave you a cup and not me. I\'m choosing to be the bigger dog.', mood: 'smug' },
+    ],
+    effects: [
+      { type: 'flag', key: 'gentleman_joined', value: true },
+      { type: 'recruit', character: 'gentleman' },
+      { type: 'item', templateId: 'hearth_cup' },
+      { type: 'relationship', character: 'gentleman', deltas: { trust: 4, understanding: 3 }, memory: 'You brought him the last warm thing he chose to keep.' },
+    ],
+  },
   gentleman_coffee: {
     id: 'gentleman_coffee',
     lines: [
@@ -201,7 +232,7 @@ export const SCENES: Record<string, SceneDef> = {
   },
 };
 
-export const SPEAKERS: Record<string, { name: string; color: string }> = {
+export const SPEAKERS: Record<string, { name: string; color: string; portrait?: string }> = {
   narrator: { name: '', color: '#cfd6ff' },
   you: { name: 'You', color: '#7ff3ff' },
   mochi: { name: 'Mochi', color: '#ffcf8a' },
@@ -222,3 +253,16 @@ export const MAIN_QUEST: { id: string; text: string; done: Condition }[] = [
   { id: 'q_cafe', text: 'Something has changed on Lantern Row. Return to Kasumi-9.', done: { flag: 'met_gentleman' } },
   { id: 'q_end', text: 'Vertical slice complete — keep exploring, forging and replaying the Echo.', done: { flag: '__never__' } },
 ];
+
+/** Main and personal quests contributed by content packs (see data/story.ts for the main arc). */
+export const QUESTS: QuestDef[] = [];
+
+for (const p of PACKS) {
+  Object.assign(ZONES, p.zones ?? {});
+  Object.assign(ENCOUNTERS, p.encounters ?? {});
+  Object.assign(SCENES, p.scenes ?? {});
+  Object.assign(SPEAKERS, p.speakers ?? {});
+  Object.assign(COMBAT_BUFFS, p.buffs ?? {});
+  QUESTS.push(...(p.quests ?? []));
+}
+for (const p of PACKS) for (const [zone, pois] of Object.entries(p.poiAdds ?? {})) ZONES[zone]?.pois.push(...pois);

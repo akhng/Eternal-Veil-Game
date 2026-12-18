@@ -4,7 +4,7 @@ import type {
 import type { CombatState } from '../systems/combat/CombatEngine';
 import { STARTER_DECK } from '../data/cards';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface CardInstance {
   uid: string;
@@ -67,13 +67,17 @@ export interface GameState {
   equipment: Record<EquipSlot, string | null>;
   forge: { mode: ForgeMode; log: string[]; crafted: string[] };
   relationships: Record<string, RelationshipState>;
-  companions: { recruited: string[] };
+  companions: { recruited: string[]; active: string | null };
+  companionXp: Record<string, number>;
+  aspects: string[];                     // primordial aspects recovered (story)
+  quests: Record<string, string[]>;      // personal quest id -> completed step ids
+  lantern: { visits: number; seen: string[] }; // the Lantern sanctuary: banter already heard
   mochi: { treats: number; assists: number; discoveries: string[] };
   minigamesDone: Record<string, boolean>;
   combat: CombatState | null;
   pendingLoot: PendingLoot | null;
   stats: { battles: number; victories: number; defeats: number; combos: number; realitySwitches: number };
-  settings: { quality: 'auto' | 'low' | 'medium' | 'high'; audio: boolean; reducedMotion: boolean; textSpeed: number };
+  settings: { quality: 'auto' | 'low' | 'medium' | 'high'; audio: boolean; reducedMotion: boolean; textSpeed: number; textScale: number; highContrast: boolean; music: boolean; colourAssist: boolean };
 }
 
 export function newGame(seed = Date.now() >>> 0): GameState {
@@ -99,13 +103,17 @@ export function newGame(seed = Date.now() >>> 0): GameState {
     equipment: { weapon: knuckles.uid, armour: jacket.uid, neuralCore: null, memoryRelic: null, resonanceRing: null, companionBond: null },
     forge: { mode: 'adaptive', log: [], crafted: [] },
     relationships: {},
-    companions: { recruited: ['mochi'] },
+    companions: { recruited: ['mochi'], active: null },
+    companionXp: {},
+    aspects: [],
+    quests: {},
+    lantern: { visits: 0, seen: [] },
     mochi: { treats: 0, assists: 0, discoveries: [] },
     minigamesDone: {},
     combat: null,
     pendingLoot: null,
     stats: { battles: 0, victories: 0, defeats: 0, combos: 0, realitySwitches: 0 },
-    settings: { quality: 'auto', audio: true, reducedMotion: false, textSpeed: 1 },
+    settings: { quality: 'auto', audio: true, reducedMotion: false, textSpeed: 1, textScale: 1, highContrast: false, music: true, colourAssist: false },
   };
 }
 

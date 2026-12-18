@@ -23,7 +23,7 @@ export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'armour', 'neuralCore', 'memo
 
 /** A single effect primitive. Cards, combos and abilities are compositions of these. */
 export type Effect =
-  | { kind: 'damage'; amount: number; element?: ElementId; vsTag?: { tag: string; mult: number } }
+  | { kind: 'damage'; amount: number; element?: ElementId; vsTag?: { tag: string; mult: number }; drain?: number } // drain: heal this fraction of damage dealt
   | { kind: 'block'; amount: number }
   | { kind: 'heal'; amount: number }
   | { kind: 'status'; status: StatusId; stacks: number; target: 'enemy' | 'player' }
@@ -31,9 +31,14 @@ export type Effect =
   | { kind: 'interrupt'; tags: string[] }          // cancels an enemy intent carrying any of these tags
   | { kind: 'resonance'; amount: number }
   | { kind: 'draw'; amount: number }
-  | { kind: 'preserve' };                          // halts enemy memory-burn regeneration
+  | { kind: 'preserve' }                           // halts enemy memory-burn regeneration
+  | { kind: 'selfDamage'; amount: number }         // Blood: pay with vitality (never below 1 HP)
+  | { kind: 'reveal'; turns: number }              // Radiance: reveal upcoming enemy intents
+  | { kind: 'delay' };                             // Aether: push the enemy's current intent into next turn
 
-export type StatusId = 'burn' | 'chill' | 'staggered' | 'exposed' | 'disrupted' | 'preserved';
+/** Enemy statuses: burn, chill, staggered, exposed, disrupted (next block/heal/regen nullified), preserved.
+ *  Player statuses: regrowth (heal N at the start of your turn, then N-1). */
+export type StatusId = 'burn' | 'chill' | 'staggered' | 'exposed' | 'disrupted' | 'preserved' | 'regrowth';
 
 export interface CardRealityFace {
   text: string;
@@ -152,6 +157,10 @@ export interface EnemyDef {
   lootTable: string;
   reawakening?: { characterId: string; humanIdentity: string };
   model: string;                     // render model key
+  /** Adaptive AI: after the player leans on one element `threshold` times in a battle, the
+   *  enemy adapts — that element deals `mult` damage for the rest of the fight. */
+  adaptive?: { threshold: number; mult: number; text: string; counterIntent?: string };
+  aspect?: string;                   // primordial aspect awarded on Origin resolution (story)
 }
 
 export type ObservationTrigger =
@@ -179,7 +188,17 @@ export interface ItemTemplate {
   unique?: boolean;
   base: StatBlock;
   description: string;
-  living?: { tracks: 'element' | 'mochi' | 'reality'; label: string };
+  living?: LivingDef;
+}
+
+/** Living Treasures grow from how you play (and, optionally, from story choices). */
+export interface LivingDef {
+  tracks: 'element' | 'mochi' | 'reality' | 'companion';
+  element?: ElementId;
+  label: string;
+  perLevel: number;                   // living XP needed per level
+  maxLevel: number;
+  narrative?: { flag: string; text: string; bonus: StatBlock };
 }
 
 export interface ItemInstance {
@@ -193,6 +212,7 @@ export interface ItemInstance {
   unique: boolean;
   acquiredFrom: string;
   livingXp?: number;
+  awakened?: boolean;     // Living Treasure narrative bonus applied
 }
 
 export type LootDrop =
@@ -215,7 +235,11 @@ export type StoryEffect =
   | { type: 'relationship'; character: string; deltas: Partial<RelDims>; memory?: string }
   | { type: 'recruit'; character: string }
   | { type: 'travel'; world: WorldId; zone: string }
-  | { type: 'mochiTreat'; amount: number };
+  | { type: 'mochiTreat'; amount: number }
+  | { type: 'card'; cardId: string; count?: number }   // a memory becomes a Resonance Card
+  | { type: 'item'; templateId: string }               // a gift (always protected if unique)
+  | { type: 'aspect'; id: string }                     // a primordial aspect (story)
+  | { type: 'quest'; id: string; step: string };       // advance a personal quest
 
 export interface SceneDef {
   id: string;
@@ -223,6 +247,9 @@ export interface SceneDef {
   cinematic?: boolean;
   lines: DialogueLine[];
   effects?: StoryEffect[];
+  /** Effects normally apply only the first time a scene is seen (no farming). Set for small,
+   *  harmless repeatable rewards such as Mochi's treats. */
+  repeatEffects?: boolean;
 }
 
 export type Condition =
@@ -230,26 +257,37 @@ export type Condition =
   | { notFlag: string }
   | { evidence: string }
   | { all: Condition[] }
-  | { any: Condition[] };
+  | { any: Condition[] }
+  | { stage: { character: string; atLeast: RelStage } }
+  | { recruited: string }
+  | { aspects: number }
+  | { level: number };
 
 export interface PoiDef {
   id: string;
   label: string;
-  kind: 'evidence' | 'encounter' | 'portal' | 'npc' | 'discovery' | 'boss';
+  kind: 'evidence' | 'encounter' | 'portal' | 'npc' | 'discovery' | 'boss' | 'puzzle';
   pos: [number, number];           // x, z on the zone ground plane
   requires?: Condition;
   hiddenWhen?: Condition;
   scene?: string;
-  sceneAfter?: { when: Condition; scene: string };
+  sceneAfter?: { when: Condition; scene: string } | { when: Condition; scene: string }[]; // last matching wins
   encounter?: string;
-  minigame?: 'neuralBreach' | 'mochiDiscovery';
+  minigame?: MinigameId;
+  minigameReward?: { evidence?: string; flag?: string; scene?: string; repeatScene?: string };
   travel?: { world: WorldId; zone: string };
   repeatable?: boolean;
+  puzzle?: string;                 // environmental puzzle id (see data/puzzles)
+  npc?: string;                    // render an NPC/creature model at this marker
 }
+
+export type MinigameId = 'neuralBreach' | 'mochiDiscovery' | 'echoDeduction' | 'resonanceAlign' | 'shadowPursuit' | 'socialGambit';
 
 export interface ZoneDef {
   id: string;
   world: WorldId;
+  theme?: string;                  // environment theme key (render)
+  mirror?: string;                 // theme shown when combat here shifts into the other reality
   name: string;
   subtitle: string;
   spawn: [number, number];
@@ -262,13 +300,14 @@ export interface EncounterDef {
   enemy: string;
   tier: EnemyDef['tier'];
   startReality: Reality;
-  minigame?: { type: 'neuralBreach' | 'mochiDiscovery'; reward: { evidence?: string; combatBuff?: string }; pitch: string };
+  minigame?: { type: MinigameId; reward: { evidence?: string; combatBuff?: string }; pitch: string };
   introScene?: string;
   victoryScene?: string;
   resolvedScene?: string;
   victoryFlags?: string[];
   resolvedFlags?: string[];
   repeatable?: boolean;
+  flagBuffs?: { flag: string; buff: string }[];   // optional advantages earned elsewhere (exploration)
 }
 
 // ---------------------------------------------------------------- Relationships

@@ -1,3 +1,4 @@
+import { PACKS } from './packs';
 // Echo Archive evidence registry. Every clue that can be learned lives here.
 // Evidence is never lost once recorded, and every clue below has at least one
 // repeatable source so it can never become permanently missable.
@@ -66,3 +67,5 @@ export const EVIDENCE: Record<string, EvidenceDef> = {
     sources: ['Free the wisp inside KR-7, then find it in the Kingdom of Ash'],
   },
 };
+
+for (const p of PACKS) Object.assign(EVIDENCE, p.evidence ?? {});

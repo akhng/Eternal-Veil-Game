@@ -37,6 +37,12 @@ type Migration = (raw: any) => any;
 export const MIGRATIONS: Record<number, Migration> = {
   1: (raw) => ({ ...raw, version: 2, mochi: { treats: raw.mochi?.treats ?? 0, assists: raw.mochi?.assists ?? 0, discoveries: [] } }),
   2: (raw) => ({ ...raw, version: 3, forge: { mode: raw.forge?.mode ?? 'adaptive', log: raw.forge?.log ?? [], crafted: [] }, minigamesDone: raw.minigamesDone ?? {} }),
+  // v4 (Phase 2): active companion, companion progression, aspects, personal quests, the Lantern.
+  3: (raw) => ({
+    ...raw, version: 4,
+    companions: { recruited: raw.companions?.recruited ?? ['mochi'], active: null },
+    companionXp: {}, aspects: [], quests: {}, lantern: { visits: 0, seen: [] },
+  }),
 };
 
 export function migrate(raw: any): GameState {

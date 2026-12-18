@@ -1,4 +1,5 @@
 import type { ItemTemplate, Rarity, StatBlock, EquipSlot } from '../core/types';
+import { PACKS } from './packs';
 
 export const ITEM_TEMPLATES: Record<string, ItemTemplate> = {
   // ---- starter kit
@@ -18,7 +19,10 @@ export const ITEM_TEMPLATES: Record<string, ItemTemplate> = {
 
   // ---- Unique boss / companion treasures (always protected)
   crown_unburnt: { id: 'crown_unburnt', name: 'Crown of Unburnt Names', slot: 'memoryRelic', category: 'relic', baseRarity: 'legendary', unique: true, base: { power: { ember: 2, frost: 2 }, maxHp: 6 }, description: 'The Hollow King\'s signature relic. Hollow no longer.' },
-  mochis_promise: { id: 'mochis_promise', name: 'Mochi\'s Promise', slot: 'companionBond', category: 'companionTreasure', baseRarity: 'epic', unique: true, base: { mochiGauge: 1, maxHp: 5 }, description: 'A chewed collar tag. It says, in tooth marks: "I\'m not going anywhere."', living: { tracks: 'mochi', label: 'Grows each time Mochi helps you in battle' } },
+  mochis_promise: { id: 'mochis_promise', name: 'Mochi\'s Promise', slot: 'companionBond', category: 'companionTreasure', baseRarity: 'epic', unique: true, base: { mochiGauge: 1, maxHp: 5 }, description: 'A chewed collar tag. It says, in tooth marks: "I\'m not going anywhere."', living: { tracks: 'mochi', label: 'Grows each time Mochi helps you in battle', perLevel: 4, maxLevel: 5, narrative: { flag: 'mochi_origin_known', text: 'The tag remembers what Mochi is. It glows faintly gold.', bonus: { mochiGauge: 1, maxHp: 6 } } } },
+  chrono_prism: { id: 'chrono_prism', name: 'Chrono Prism', slot: 'neuralCore', category: 'relic', baseRarity: 'legendary', unique: true, base: { power: { aether: 2, radiance: 1 }, resonance: 0 }, description: 'A prism that splits one second into seven.', living: { tracks: 'element', element: 'aether', label: 'Grows each time you play an Aether card', perLevel: 6, maxLevel: 5 } },
+  memory_of_dawn: { id: 'memory_of_dawn', name: 'Memory of Dawn', slot: 'memoryRelic', category: 'relic', baseRarity: 'mythic', unique: true, base: { power: { radiance: 2, verdance: 2 }, maxHp: 8 }, description: 'The first morning anyone ever remembered. It is still warm.', living: { tracks: 'reality', label: 'Grows each time you weave between realities', perLevel: 5, maxLevel: 5, narrative: { flag: 'parent_truth', text: 'It remembers your parent watching that dawn. It is brighter now.', bonus: { maxHp: 8, startBlock: 2 } } } },
+  hearth_cup: { id: 'hearth_cup', name: 'The Second Cup', slot: 'companionBond', category: 'companionTreasure', baseRarity: 'epic', unique: true, base: { power: { ember: 1 }, maxHp: 4 }, description: 'The Gentleman\'s spare cup. He insists you keep it.', living: { tracks: 'companion', label: 'Grows each time a companion fights beside you', perLevel: 3, maxLevel: 5 } },
   voidbreaker: { id: 'voidbreaker', name: 'Voidbreaker', slot: 'weapon', category: 'equipment', baseRarity: 'mythic', unique: true, base: { power: { ember: 3, volt: 3 } }, description: 'Forged from a broken containment lattice. It cuts things that are not there.' },
 };
 
@@ -116,3 +120,10 @@ export function upgradeCost(level: number): Record<string, number> {
 export const SLOT_LABEL: Record<EquipSlot, string> = {
   weapon: 'Weapon', armour: 'Armour', neuralCore: 'Neural Core', memoryRelic: 'Memory Relic', resonanceRing: 'Resonance Ring', companionBond: 'Companion Bond',
 };
+
+for (const p of PACKS) {
+  Object.assign(ITEM_TEMPLATES, p.items ?? {});
+  Object.assign(MATERIALS, p.materials ?? {});
+  Object.assign(LOOT_TABLES, p.lootTables ?? {});
+  FORGE_RECIPES.push(...(p.recipes ?? []));
+}

@@ -3,7 +3,8 @@ import type { Session, PoiAction } from '../game/Session';
 import type { Renderer } from '../render/Renderer';
 import type { Audio } from '../audio/Audio';
 import type { Effect, PoiDef, LootDrop, ElementId, Reality } from '../core/types';
-import { SCENES, SPEAKERS, ENCOUNTERS, ZONES } from '../data/world';
+import { SCENES, SPEAKERS, ENCOUNTERS, ZONES, QUESTS } from '../data/world';
+import { check } from '../systems/conditions';
 import { ENEMIES } from '../data/enemies';
 import { CARDS, COMBOS } from '../data/cards';
 import { ELEMENTS } from '../data/elements';
@@ -21,13 +22,21 @@ import { STAGE_LABEL } from '../systems/relationships';
 import { toggleHypothesis } from '../systems/archive';
 import { neuralBreach } from './minigames/neuralBreach';
 import { mochiDiscovery } from './minigames/mochiDiscovery';
+import { echoDeduction, resonanceAlign, shadowPursuit, socialGambit } from './minigames/families';
+import type { MinigameId } from '../core/types';
+import { PUZZLES, checkPuzzle } from '../data/puzzles';
+import { companionLevel } from '../systems/combat/CombatEngine';
+import { equip } from '../systems/equipment';
+import { isProtected } from '../systems/forge';
 import { EQUIP_SLOTS } from '../core/types';
 import { knowledge } from '../core/state';
 
+const portraitOf = (id: string): string | undefined => PORTRAIT[id] ?? SPEAKERS[id]?.portrait;
 const PORTRAIT: Record<string, string> = { mochi: '🐶', you: '✦', hama: '🍜', kr7: '🤖', wisp: '🔥', king: '👑', gentleman: '☕' };
-const POI_ICON: Record<PoiDef['kind'], string> = { evidence: '🔍', encounter: '⚠', portal: '◈', npc: '💬', discovery: '🐾', boss: '👑' };
-const POI_COLOR: Record<PoiDef['kind'], string> = { evidence: '#7fe6ff', encounter: '#ff4a6a', portal: '#c9a7ff', npc: '#ffd36a', discovery: '#ffb36a', boss: '#ff6a1f' };
+const POI_ICON: Record<PoiDef['kind'], string> = { evidence: '🔍', encounter: '⚠', portal: '◈', npc: '💬', discovery: '🐾', boss: '👑', puzzle: '✧' };
+const POI_COLOR: Record<PoiDef['kind'], string> = { evidence: '#7fe6ff', encounter: '#ff4a6a', portal: '#c9a7ff', npc: '#ffd36a', discovery: '#ffb36a', boss: '#ff6a1f', puzzle: '#9bffd0' };
 const INTERACT_RANGE = 2.4;
+const MG_LABEL: Record<MinigameId, string> = { neuralBreach: 'Neural Breach', mochiDiscovery: 'Mochi\'s Discovery', echoDeduction: 'Echo Deduction', resonanceAlign: 'Resonance Align', shadowPursuit: 'Shadow Pursuit', socialGambit: 'Social Gambit' };
 
 export function brief(effects: Effect[]): string {
   return effects.map((e) => {
@@ -67,6 +76,7 @@ export class UI {
 
   constructor(private session: Session, private r: Renderer, private audio: Audio) {
     r.onFrame = () => this.frame();
+    r.encounterModel = (id) => ENEMIES[ENCOUNTERS[id]?.enemy]?.model;
     r.renderer.domElement.addEventListener('pointerup', (e) => this.onTap(e));
     session.bus.on((e) => {
       switch (e.type) {
@@ -80,6 +90,10 @@ export class UI {
           break;
         case 'mochi': this.r.react('mochi', e.ability === 'magical_bark' ? 'bark' : 'happy'); this.audio.sfx('bark'); break;
         case 'phase': if (e.text) this.toast(e.text, 'combo'); break;
+        case 'adapted': this.toast(`⚠ ${ENEMIES[e.enemyId].name} adapted to ${ELEMENTS[e.element as ElementId].name} — vary your elements`, 'info'); break;
+        case 'companion': this.r.react('companion', 'cast'); if (e.combo) this.comboPop(e.ability, false); this.audio.sfx('combo'); break;
+        case 'living': this.toast(`🌱 ${e.text ?? `${e.name} grew`}`, 'combo'); break;
+        case 'aspect': this.toast(`✦ Primordial aspect recovered`, 'combo'); this.audio.sfx('legendary'); break;
         case 'saved': break;
       }
     });
@@ -93,6 +107,8 @@ export class UI {
     this.$.hud.hidden = true;
     this.$.combat.hidden = true;
     this.$.bubble.hidden = true;
+    const tz = ZONES[this.session.state.location.zone];
+    this.r.setZone(tz.world, tz.theme ?? 'lantern_row', tz.mirror ?? 'ash');
     this.r.setWorld(this.session.state.location.world);
     this.r.placePlayer(this.session.state.location.x, this.session.state.location.z);
     const hasSave = this.session.saves.hasSave() && !!this.session.state.flags.intro_done;
@@ -122,6 +138,7 @@ export class UI {
     this.busy = false;
     this.r.exitCombat();
     document.body.classList.remove('in-combat');
+    this.r.setZone(zone.world, zone.theme ?? (zone.world === 'kasumi' ? 'lantern_row' : 'ash'), zone.mirror ?? (zone.world === 'kasumi' ? 'ash' : 'lantern_row'));
     this.r.setWorld(zone.world);
     this.r.bounds = zone.bounds;
     this.r.placePlayer(st.location.x, st.location.z);
@@ -226,7 +243,7 @@ export class UI {
       this.nearPoi = near;
       clear(this.$.context);
       if (near && !this.busy) {
-        const verb = { evidence: 'Investigate', encounter: 'Confront', portal: 'Enter', npc: 'Talk', discovery: 'Search with Mochi', boss: 'Approach' }[near.kind];
+        const verb = { evidence: 'Investigate', encounter: 'Confront', portal: 'Enter', npc: 'Talk', discovery: 'Search with Mochi', boss: 'Approach', puzzle: 'Examine' }[near.kind];
         this.$.context.append(h('button.btn.primary', { 'data-testid': 'context-action', onclick: () => this.interact(near!.id) }, `${verb}: ${near.label}`));
       }
     }
@@ -284,10 +301,20 @@ export class UI {
         return;
       case 'minigame': {
         this.r.react('mochi', 'happy');
-        const ok = await mochiDiscovery(this.$.overlay);
+        const ok = await this.playMinigame(action.minigame, action.poi);
         const res = this.session.completeMinigame({ poi: action.poi }, !!ok);
         if (res.scene) await this.playScene(res.scene);
-        else if (ok === false) this.mochiSay('I\'ll find it next time. I always do. (You can search here again.)');
+        else if (ok === false) this.mochiSay('We\'ll get it next time. We always do. (You can try here again.)');
+        this.afterExploreAction();
+        return;
+      }
+      case 'puzzle': {
+        const solved = await this.puzzle(action.puzzle);
+        if (solved) {
+          this.session.completePuzzle(action.puzzle);
+          this.audio.sfx('discovery');
+          await this.playScene(PUZZLES[action.puzzle].solvedScene);
+        }
         this.afterExploreAction();
         return;
       }
@@ -318,6 +345,49 @@ export class UI {
     f.className = kind;
   }
 
+  /** Runs any mini-game family. `key` selects authored content (encounter or POI id). */
+  playMinigame(type: MinigameId, key: string): Promise<boolean | null> {
+    switch (type) {
+      case 'neuralBreach': return neuralBreach(this.$.overlay);
+      case 'mochiDiscovery': return mochiDiscovery(this.$.overlay);
+      case 'echoDeduction': return echoDeduction(this.$.overlay, key);
+      case 'resonanceAlign': return resonanceAlign(this.$.overlay);
+      case 'shadowPursuit': return shadowPursuit(this.$.overlay);
+      case 'socialGambit': return socialGambit(this.$.overlay, key);
+    }
+  }
+
+  /** Environmental puzzle: look through the other reality to read the answer. */
+  private puzzle(id: string): Promise<boolean> {
+    const def = PUZZLES[id];
+    return new Promise((resolve) => {
+      const setting = def.dials.map(() => 0);
+      let lens: Reality = this.session.state.location.world;
+      const view = h('div.entry');
+      const dials = h('div.row', { style: { justifyContent: 'center', gap: '8px', margin: '10px 0' } });
+      const status = h('div.muted', {}, 'Set the dials. Nothing here is timed.');
+      const draw = () => {
+        clear(view);
+        view.append(h('b', {}, lens === 'kasumi' ? '◇ Seen from Kasumi-9' : '◈ Seen through the Veil'), lens === 'kasumi' ? def.kasumiView : def.veilView);
+        clear(dials);
+        def.dials.forEach((d, i) => dials.append(h('button.btn', { 'data-dial': i, style: { minWidth: '56px', fontSize: '22px' }, onclick: () => { setting[i] = (setting[i] + 1) % d.length; this.audio.sfx('tap'); draw(); } }, d[setting[i]])));
+      };
+      const bg = h('div.modal-bg.center', { 'data-testid': 'puzzle' },
+        h('div.sheet', {}, h('h2', {}, def.title), view,
+          h('button.btn.ghost', { 'data-testid': 'puzzle-lens', style: { width: '100%' }, onclick: () => { lens = lens === 'kasumi' ? 'veil' : 'kasumi'; this.flash(lens); this.audio.sfx('switch'); draw(); } }, '⇄ Weave reality (look through the other world)'),
+          dials, status,
+          h('div.row', {},
+            h('button.btn.primary', { 'data-testid': 'puzzle-try', onclick: () => {
+              if (checkPuzzle(def, setting)) { bg.remove(); resolve(true); }
+              else { status.textContent = 'Nothing happens. Something in the other world might tell you more.'; this.audio.sfx('hurt'); }
+            } }, 'Try'),
+            h('button.btn.ghost', { onclick: () => { bg.remove(); resolve(false); } }, 'Leave it for now'))));
+      (window as any).__puzzleSolution = def.solution;
+      this.$.overlay.append(bg);
+      draw();
+    });
+  }
+
   // =================================================================== dialogue
   playScene(id: string): Promise<void> {
     const sc = SCENES[id];
@@ -334,7 +404,7 @@ export class UI {
         const line = sc.lines[i];
         const sp = SPEAKERS[line.speaker] ?? { name: line.speaker, color: '#fff' };
         clear(box);
-        if (PORTRAIT[line.speaker]) box.append(h('div.portrait', {}, PORTRAIT[line.speaker]));
+        if (portraitOf(line.speaker)) box.append(h('div.portrait', {}, portraitOf(line.speaker)!));
         if (sp.name) box.append(h('div.who', { style: { color: sp.color } }, sp.name));
         box.append(h('div.text', { style: line.speaker === 'narrator' ? { fontStyle: 'italic', color: '#d8d0ff' } : {} }, line.text), h('div.next', {}, i < sc.lines.length - 1 ? 'tap ▸' : 'tap to continue ▸'));
         if (line.speaker === 'mochi') this.r.react('mochi', line.mood === 'happy' ? 'happy' : 'bark');
@@ -350,7 +420,7 @@ export class UI {
   }
 
   // =================================================================== encounter
-  private encounterPrompt(encId: string, mg?: { type: 'neuralBreach' | 'mochiDiscovery'; pitch: string }): Promise<void> {
+  private encounterPrompt(encId: string, mg?: { type: MinigameId; pitch: string }): Promise<void> {
     const enc = ENCOUNTERS[encId];
     const def = ENEMIES[enc.enemy];
     const view = intelView(this.session.state, def);
@@ -360,10 +430,10 @@ export class UI {
         bg.remove();
         let buffs: string[] = [];
         if (useMg && mg) {
-          const ok = await neuralBreach(this.$.overlay);
+          const ok = await this.playMinigame(mg.type, encId);
           if (ok !== null) buffs = this.session.completeMinigame({ encounter: encId }, ok).buffs;
-          if (ok) this.toast('Firmware breached!', 'discovery');
-          else if (ok === false) this.toast('The breach failed — but the fight goes on.', 'info');
+          if (ok) this.toast('Success — you go in with an edge!', 'discovery');
+          else if (ok === false) this.toast('It didn\'t work — but the fight goes on. (You can try again next time.)', 'info');
         }
         if (enc.introScene && !this.session.state.flags[`seen_${enc.introScene}`]) await this.playScene(enc.introScene);
         else if (def.tier === 'boss' && enc.introScene) this.toast(`${def.name} — again. His echo remembers you.`, 'combo');
@@ -380,7 +450,7 @@ export class UI {
           k.encounters > 0 ? h('div.entry', {}, `Intel: ${['surface', 'behaviour', 'primary', 'origin'].filter((l) => (view as any)[l].state === 'confirmed').length}/4 weakness layers understood.`) : null,
           mg ? h('div.entry', { style: { borderColor: 'var(--cyan)' } }, '⌁ ', mg.pitch) : null,
           h('div.row', { style: { marginTop: '12px' } },
-            mg ? h('button.btn', { 'data-testid': 'do-minigame', onclick: () => go(true) }, '⌁ Neural Breach') : null,
+            mg ? h('button.btn', { 'data-testid': 'do-minigame', onclick: () => go(true) }, `⌁ ${MG_LABEL[mg.type]}`) : null,
             h('button.btn.primary', { 'data-testid': 'fight', onclick: () => go(false) }, mg ? 'Skip & Fight' : 'Fight')),
           h('button.btn.ghost', { style: { width: '100%', marginTop: '8px' }, onclick: () => { bg.remove(); resolve(); } }, 'Not yet — keep exploring'),
         ));
@@ -407,7 +477,10 @@ export class UI {
     this.$.hud.hidden = true;
     this.$.bubble.hidden = true;
     this.$.context.hidden = true;
-    this.r.enterCombat(model, reality);
+    const zone = ZONES[this.session.state.location.zone];
+    this.r.setZone(zone.world, zone.theme ?? 'lantern_row', zone.mirror ?? 'ash');
+    const ally = this.session.combat?.s.companion ? CHARACTERS[this.session.combat.s.companion.id].combat?.model : undefined;
+    this.r.enterCombat(model, reality, ally);
     this.audio.ambient(reality);
     this.$.combat.hidden = false;
     document.body.classList.add('in-combat');
@@ -424,6 +497,7 @@ export class UI {
     const root = this.$.combat;
     clear(root);
     const statusChips = Object.entries(s.enemy.statuses).filter(([, n]) => (n ?? 0) > 0).map(([k, n]) => h('span.chip', {}, `${k} ${n}`));
+    for (const el of s.enemy.adapted ?? []) statusChips.push(h('span.chip', { style: { borderColor: '#ff5a7a', color: '#ff5a7a' } }, `adapted: ${ELEMENTS[el].name}`));
     if (s.enemy.fractured) statusChips.unshift(h('span.chip', { style: { borderColor: '#fff3c2', color: '#fff3c2' } }, 'ORIGIN FRACTURED'));
     const traits = eng.traits();
     let dmgShown = intent.damage ? Math.round(intent.damage * (traits.damageDealtMult ?? 1) * s.enemy.damageMult * ((s.enemy.statuses.chill ?? 0) > 0 ? 0.75 : 1) * (s.enemy.distracted ? 0.5 : 1)) : 0;
@@ -492,14 +566,31 @@ export class UI {
       originBtn,
       h('div.player-bar.panel', {},
         h('div.vitals', {},
-          h('div.bar.player', {}, h('i', { style: { width: `${(Math.max(0, s.player.hp) / s.player.maxHp) * 100}%` } }), h('span', { 'data-testid': 'player-hp' }, `${s.player.hp} / ${s.player.maxHp}${s.player.block ? `  ·  🛡 ${s.player.block}` : ''}`)),
+          h('div.bar.player', {}, h('i', { style: { width: `${(Math.max(0, s.player.hp) / s.player.maxHp) * 100}%` } }), h('span', { 'data-testid': 'player-hp' }, `${s.player.hp} / ${s.player.maxHp}${s.player.block ? `  ·  🛡 ${s.player.block}` : ''}${(s.player.statuses?.regrowth ?? 0) > 0 ? `  ·  ❦ ${s.player.statuses!.regrowth}` : ''}`)),
           orbs),
         realityBtn,
+        s.companion ? this.companionButton() : null,
         h('button.mochi-btn', { 'data-testid': 'mochi-btn', 'aria-label': 'Mochi abilities', onclick: () => this.openMochi() }, '🐶', h('span.pips', {}, ...Array.from({ length: MOCHI_GAUGE_MAX }, (_, i) => h('i' + (i < s.mochi.gauge ? '.on' : ''))))),
         h('button.end-btn', { 'data-testid': 'end-turn', onclick: () => { eng.endTurn(); this.afterCombatAction(); } }, 'END', h('br'), 'TURN')),
       hand,
     );
     root.append(enemyPanel, bottom);
+  }
+
+  private companionButton(): HTMLElement {
+    const eng = this.session.combat!;
+    const c = eng.s.companion!;
+    const def = eng.companionDef()!;
+    const av = eng.companionAvailable();
+    const cb = def.combat!;
+    const comboReady = eng.s.chain === cb.combo.element;
+    return h('button.mochi-btn.companion-btn' + (av.ok ? '' : '.cool'), {
+      'data-testid': 'companion-btn', 'aria-label': `${def.name}: ${cb.ability.name}${av.ok ? '' : ` (${av.reason})`}`, style: { borderColor: def.color },
+      onclick: () => {
+        if (!av.ok) { this.toast(`${def.name}: ${av.reason}. ${cb.ability.text}${comboReady ? '' : ` Combo: play ${ELEMENTS[cb.combo.element].name} first.`}`, 'info'); return; }
+        if (eng.useCompanion()) this.afterCombatAction();
+      },
+    }, portraitOf(def.id) ?? '✦', h('span.pips', {}, av.ok ? (comboReady ? 'COMBO' : 'READY') : `${c.cooldown}`));
   }
 
   private doSwitch() {
@@ -552,7 +643,7 @@ export class UI {
     const layer = (n: string, title: string, st: string, text: string, el?: ElementId) =>
       h('div.layer-row', {}, h('div.lh', {}, h('span', {}, `${n} · ${title}`), h('span.state-' + st, {}, st)), h('div.lt', {}, el ? h('span.chip.el-' + el, { style: { color: 'var(--el)' } }, ELEMENTS[el].glyph + ' ' + ELEMENTS[el].name) : '', ' ', text));
     const related = Object.values(EVIDENCE).filter((e) => e.relatesTo?.includes(def.id) && this.session.state.archive.evidence[e.id]);
-    const hypo = (['ember', 'frost', 'volt'] as ElementId[]).map((el) => h('button.chip.el-' + el, {
+    const hypo = (Object.keys(ELEMENTS) as ElementId[]).map((el) => h('button.chip.el-' + el, {
       style: { color: k.hypotheses.includes(el) ? '#0b0716' : 'var(--el)', background: k.hypotheses.includes(el) ? 'var(--el)' : undefined, minHeight: '40px', padding: '6px 14px' },
       onclick: () => { toggleHypothesis(this.session.state, def.id, el); bg.remove(); this.openIntel(); },
     }, `${ELEMENTS[el].glyph} ${ELEMENTS[el].name}`));
@@ -676,13 +767,22 @@ export class UI {
   }
 
   // =================================================================== journal
-  openJournal(tab: 'evidence' | 'enemies' | 'codex' | 'deck' | 'gear' | 'identity' | 'bonds' = 'evidence') {
+  openJournal(tab: 'quests' | 'evidence' | 'enemies' | 'codex' | 'deck' | 'gear' | 'identity' | 'bonds' = 'quests') {
     const st = this.session.state;
     const body = h('div');
-    const tabs: [typeof tab, string][] = [['evidence', 'Echo Archive'], ['enemies', 'Enemies'], ['codex', 'Codex'], ['deck', 'Deck'], ['gear', 'Gear & Forge'], ['identity', 'Identity'], ['bonds', 'Bonds']];
+    const tabs: [typeof tab, string][] = [['quests', 'Quests'], ['evidence', 'Echo Archive'], ['enemies', 'Enemies'], ['codex', 'Codex'], ['deck', 'Deck'], ['gear', 'Gear & Forge'], ['identity', 'Identity'], ['bonds', 'Bonds']];
     const tabBar = h('div.tabs', {}, ...tabs.map(([id, label]) => h('button' + (id === tab ? '.on' : ''), { 'data-tab': id, onclick: () => { bg.remove(); this.openJournal(id); } }, label)));
     const add = (...n: (Node | null)[]) => n.forEach((x) => x && body.append(x));
-    if (tab === 'evidence') {
+    if (tab === 'quests') {
+      add(h('div.entry', { style: { borderColor: 'var(--cyan)' } }, h('b', {}, '◆ Main story'), currentObjective(st)));
+      const avail = QUESTS.filter((q) => check(st, q.available));
+      for (const q of avail) {
+        const cur = q.steps.find((x) => !check(st, x.done));
+        add(h('div.entry', { 'data-quest': q.id }, h('b', {}, `${q.kind === 'personal' ? '♡' : '◆'} ${q.title}${q.character ? ` — ${CHARACTERS[q.character].name}` : ''}`),
+          ...q.steps.map((x) => h('div', { style: { fontSize: '13px', opacity: check(st, x.done) ? '.55' : x === cur ? '1' : '.4' } }, `${check(st, x.done) ? '✓' : x === cur ? '▸' : '·'} ${x.text}`))));
+      }
+      if (!avail.length) add(h('div.muted', {}, 'Personal quests appear as you get to know people.'));
+    } else if (tab === 'evidence') {
       const known = Object.values(EVIDENCE).filter((e) => st.archive.evidence[e.id]);
       const unknown = Object.values(EVIDENCE).filter((e) => !st.archive.evidence[e.id]);
       add(h('div.muted', {}, 'Everything you learn is kept forever. Unresolved leads tell you where to look.'));
@@ -702,12 +802,10 @@ export class UI {
       add(h('div.muted', {}, 'Resonance combos are discovered by playing two different elements in a row.'));
       for (const c of COMBOS) {
         const known = st.codex.combos.includes(c.id);
-        const playable = c.elements.every((e) => ELEMENTS[e].inSlice);
-        if (!playable) continue;
         add(h('div.entry' + (known ? '' : '.locked'), {}, h('b', {}, known ? `${c.name}${c.reality ? ` (Veil only)` : ''}` : '??? Undiscovered resonance'),
           known ? `${ELEMENTS[c.elements[0]].name} + ${ELEMENTS[c.elements[1]].name}: ${c.text}` : `Hint: involves ${ELEMENTS[c.elements[0]].name}…`));
       }
-      add(h('div.muted', { style: { marginTop: '8px' } }, `${COMBOS.filter((c) => !c.elements.every((e) => ELEMENTS[e].inSlice)).length} more resonances await elements you have not yet awakened.`));
+      add(h('div.muted', { style: { marginTop: '8px' } }, `${st.codex.combos.length} / ${COMBOS.length} resonances recorded.`));
     } else if (tab === 'deck') {
       for (const ci of st.deck) {
         const c = CARDS[ci.cardId];
@@ -727,8 +825,17 @@ export class UI {
       const modes: [typeof st.forge.mode, string][] = [['adaptive', 'Adaptive — upgrade my build'], ['discovery', 'Discovery — new recipes first'], ['collector', 'Collector — keep rare materials']];
       add(h('div.row', {}, ...modes.map(([m, label]) => h('button.btn' + (st.forge.mode === m ? '.primary' : '.ghost'), { 'data-forge-mode': m, onclick: () => { st.forge.mode = m; this.session.save(); bg.remove(); this.openJournal('gear'); } }, label))));
       add(h('h3', {}, 'Materials'), h('div.mats', {}, ...Object.entries(st.inventory.materials).filter(([, n]) => n > 0).map(([m, n]) => h('span.chip', {}, `${MATERIALS[m].name} ×${n}`))));
-      const archived = st.inventory.items.filter((i) => i.archived);
-      if (archived.length) add(h('h3', {}, 'Archived (protected)'), ...archived.map((i) => h('div.entry', {}, `${itemName(i)} — kept by protection rules`)));
+      const bag = st.inventory.items.filter((i) => !Object.values(st.equipment).includes(i.uid));
+      if (bag.length) add(h('h3', {}, 'Bag'));
+      for (const it of bag) {
+        const t = ITEM_TEMPLATES[it.templateId];
+        const prot = isProtected(st, it);
+        add(h('div.entry', { 'data-item': it.uid }, h('b', {}, `${itemName(it)} · ${it.rarity} · ${SLOT_LABEL[t.slot]}`), t.living ? h('div.muted', { style: { fontSize: '12px' } }, `🌱 Living: ${t.living.label} (${it.livingXp ?? 0}/${t.living.perLevel})`) : null,
+          h('div.row', {},
+            h('button.btn', { onclick: () => { equip(st, it.uid); this.session.save(); bg.remove(); this.openJournal('gear'); } }, 'Equip'),
+            prot ? h('span.muted', { style: { fontSize: '12px' } }, it.archived ? 'Archived · protected' : 'Protected') :
+              h('button.btn.ghost', { onclick: () => { it.archived = !it.archived; this.session.save(); bg.remove(); this.openJournal('gear'); } }, it.archived ? 'Un-archive' : 'Archive for the Forge'))));
+      }
       if (st.forge.log.length) add(h('h3', {}, 'Forge log'), ...st.forge.log.slice(-6).reverse().map((l) => h('div.entry', {}, l)));
     } else if (tab === 'identity') {
       const a = archetype(st);
@@ -739,9 +846,16 @@ export class UI {
       add(h('h3', {}, 'Record'), h('div.muted', {}, `Level ${st.player.level} · Battles ${st.stats.battles} · Victories ${st.stats.victories} · Combos ${st.stats.combos} · Reality switches ${st.stats.realitySwitches} · Mochi assists ${st.mochi.assists} · Treats ${st.mochi.treats}`));
     } else if (tab === 'bonds') {
       add(h('div.entry', {}, h('b', {}, '🐶 Mochi — Family'), 'Always with you. In every world, in every ending.'));
+      const fighters = st.companions.recruited.filter((id) => CHARACTERS[id]?.combat);
+      if (fighters.length) {
+        add(h('h3', {}, 'Fighting beside you'));
+        add(h('div.row', {}, ...fighters.map((id) => h('button.btn' + (st.companions.active === id ? '.primary' : '.ghost'), { 'data-companion': id, onclick: () => { this.session.setActiveCompanion(st.companions.active === id ? null : id); bg.remove(); this.openJournal('bonds'); } }, `${CHARACTERS[id].name} · Lv ${companionLevel(st, id)}`))));
+        const a = st.companions.active ? CHARACTERS[st.companions.active].combat : null;
+        if (a) add(h('div.entry', {}, h('b', {}, `${a.title} — ${a.ability.name} (every ${a.ability.cooldown} turns)`), a.ability.text, h('div.muted', { style: { fontSize: '12px' } }, `Passive: ${a.passive.text} · Signature: ${a.combo.name} — ${a.combo.text} · Bond (${STAGE_LABEL[a.bond.stage]}): ${a.bond.text}`)));
+      }
       for (const [id, r] of Object.entries(st.relationships)) {
         const c = CHARACTERS[id];
-        add(h('div.entry', {}, h('b', { style: { color: c.color } }, `${c.name} — ${STAGE_LABEL[r.stage]}`), c.role, ...r.memories.map((m) => h('div.muted', { style: { fontSize: '12px' } }, `“${m}”`))));
+        add(h('div.entry', {}, h('b', { style: { color: c.color } }, `${c.name} — ${STAGE_LABEL[r.stage]}${r.stage === 'unspoken' || r.stage === 'devotion' ? '' : ''}`), c.bio ?? c.role, ...r.memories.map((m) => h('div.muted', { style: { fontSize: '12px' } }, `“${m}”`))));
       }
       if (!Object.keys(st.relationships).length) add(h('div.entry.locked', {}, 'No one else yet. Some of the people you meet will have met you before — in another life.'));
     }

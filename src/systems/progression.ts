@@ -3,6 +3,7 @@ import type { ElementId, IdentityDim, StatBlock } from '../core/types';
 import { ARCHETYPES, UNFORMED_ARCHETYPE, ArchetypeDef } from '../data/identity';
 import { CARDS } from '../data/cards';
 import { MOCHI_GAUGE_MAX } from '../data/mochi';
+import { CHARACTERS } from '../data/characters';
 
 // ------------------------------------------------------------ Levels
 export function xpForLevel(level: number): number {
@@ -69,6 +70,8 @@ export function computeStats(state: GameState, equipmentOverride?: Record<string
     if (item) addStats(st, item.stats, levelMult(item.level));
   }
   addStats(st, archetype(state).bonus);
+  const comp = state.companions.active ? CHARACTERS[state.companions.active]?.combat : undefined;
+  if (comp) addStats(st, comp.passive.stats);
   st.mochiGaugeStart = Math.min(MOCHI_GAUGE_MAX, st.mochiGaugeStart);
   return st;
 }

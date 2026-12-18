@@ -1,4 +1,5 @@
 import type { EnemyDef } from '../core/types';
+import { PACKS } from './packs';
 
 // Enemy profiles: fully data-driven. The combat engine and Fourfold Weakness Matrix
 // read these structures; no enemy has bespoke code.
@@ -86,3 +87,5 @@ export const ENEMIES: Record<string, EnemyDef> = {
     reawakening: { characterId: 'gentleman', humanIdentity: 'The Gentleman' },
   },
 };
+
+for (const p of PACKS) Object.assign(ENEMIES, p.enemies ?? {});

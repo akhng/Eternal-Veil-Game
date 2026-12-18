@@ -9,8 +9,15 @@ export const STAGE_LABEL: Record<RelStage, string> = {
   stranger: 'Stranger', recognition: 'Recognition', trust: 'Trust', attachment: 'Attachment', unspoken: 'Unspoken Feelings', devotion: 'Devotion',
 };
 
+const EMPTY: RelationshipState = { trust: 0, attachment: 0, understanding: 0, compatibility: 0, stage: 'stranger', memories: [], romance: false };
+
+/** Read-only view (does not create an entry, so merely checking never "meets" anyone). */
 export function relationship(game: GameState, id: string): RelationshipState {
-  return (game.relationships[id] ??= { trust: 0, attachment: 0, understanding: 0, compatibility: 0, stage: 'stranger', memories: [], romance: false });
+  return game.relationships[id] ?? EMPTY;
+}
+
+function ensure(game: GameState, id: string): RelationshipState {
+  return (game.relationships[id] ??= { ...EMPTY, memories: [] });
 }
 
 export function score(id: string, r: RelDims): number {
@@ -29,7 +36,7 @@ export function stageFor(id: string, r: RelDims): RelStage {
 export function applyRelationship(game: GameState, id: string, deltas: Partial<RelDims>, memory?: string): RelStage {
   if (!CHARACTERS[id]) throw new Error(`Unknown character ${id}`);
   if (id === 'mochi') return 'devotion'; // Mochi is family: not driven by this engine.
-  const r = relationship(game, id);
+  const r = ensure(game, id);
   for (const k of ['trust', 'attachment', 'understanding', 'compatibility'] as const) r[k] += deltas[k] ?? 0;
   if (memory && !r.memories.includes(memory)) r.memories.push(memory);
   // Stages never regress silently; the stage reflects the furthest point reached.

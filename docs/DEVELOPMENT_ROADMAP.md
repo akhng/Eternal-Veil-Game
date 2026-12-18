@@ -8,8 +8,8 @@ Repository inspected (empty), engine selected (D-001), architecture, conventions
 ## Phase 1 — Playable vertical slice ✅
 One Kasumi-9 district ✅ · one Veil realm ✅ · protagonist ✅ · Mochi ✅ · one enemy (KR-7) ✅ · one boss (Hollow King, 2 phases) ✅ · 3 cards and 3 elements ✅ (+3 evolutions, +1 boss card) · Reality Weaving ✅ · combos ✅ · Fourfold discovery ✅ · mini-games ✅ (2) · combat ✅ · loot reveal ✅ · Adventure/Auto-Forge ✅ · progression ✅ · save/load ✅.
 
-## Phase 2 — Core RPG systems ◐
-All 8 elements registered ◐ (3 playable) · card registry ✅ · evolution ✅ · Resonance Codex ✅ · Fourfold Matrix ✅ · enemy AI ✅ (pattern/phase/charge/reaction; ☐ adaptive AI that reacts to the player's habits) · companion combat ☐ · Mochi abilities ◐ (6/7) · equipment ✅ · loot engine ✅ · Forge ✅ · Identity Matrix ✅ · living treasures ☐.
+## Phase 2 — Core RPG systems ✅
+All 8 elements playable ✅ (5 awakened through the realms, each with a card and an evolution; 20 combos) · card registry ✅ · evolution ✅ · Resonance Codex ✅ · Fourfold Matrix ✅ · enemy AI ✅ (patterns, phases, charging, reactions, **adaptive**) · companion combat ✅ (passive, cooldown ability, signature cards, signature combination, bond upgrade at Trust, personal level) · Mochi abilities ✅ (7/7 incl. Ultimate Cuteness) · equipment ✅ (Gear bag: equip/archive) · loot engine ✅ · Forge ✅ · Identity Matrix ✅ · Living Treasures ✅ · content packs ✅ · Living Forest realm ✅.
 
 ## Phase 3 — Dual-world adventure ☐
 Remaining six Veil realms, more Kasumi-9 districts, the other four mini-game families (Echo Deduction, Resonance Align, Shadow Pursuit, Social Gambit), realm enemies and bosses, environmental puzzles.

@@ -15,7 +15,9 @@ The repository was empty, so there was no existing engine to preserve. Unity, Un
 src/
   core/      types, deterministic RNG, event bus, GameState + versioned save system
   data/      ALL content: elements, cards, combos, enemies, evidence, items, loot, recipes,
-             world (zones, POIs, encounters, scenes, quest), mochi, identity, characters
+             world (zones, POIs, encounters, scenes, quest), mochi, identity, characters,
+             minigames (deductions, gambits), puzzles
+  data/packs/ one file per realm/district/cast, merged into the registries (ContentPack)
   systems/   pure rules — combat/{CombatEngine, synergy, weakness}, archive, progression,
              loot, equipment, forge, relationships, narrative, conditions
   game/      Session: the single orchestrator of the loop (no DOM) — headless-testable
@@ -28,10 +30,10 @@ e2e/         Playwright playthrough in a phone viewport (real taps)
 Systems communicate through the `EventBus`. The UI renders from state and calls Session/engine methods; it never mutates rules directly.
 
 ## Module map (requested → implemented)
-Game state ✅ · World/environment ✅ · Player controller ✅ (tap-to-move) · Exploration ✅ · Encounters ✅ · Combat ✅ · Card registry ✅ · Synergy ✅ · Reality Weaving ✅ · Enemy AI ✅ (data-driven patterns, phases, charging, reactions) · Fourfold Matrix ✅ · Echo Archive ✅ · Companion management ◐ (recruit list; companion combat pending) · Relationships ✅ · Reawakening ✅ (1) · Mochi ✅ · Loot ✅ · Inventory/Equipment ✅ · Forge ✅ · Quests ◐ (main-quest objective chain) · Narrative ✅ · Save/load ✅ · Audio ◐ (procedural) · Settings ✅ · Diagnostics ◐ (perf overlay `?debug`).
+Game state ✅ · World/environment ✅ · Player controller ✅ (tap-to-move) · Exploration ✅ · Encounters ✅ · Combat ✅ · Card registry ✅ · Synergy ✅ · Reality Weaving ✅ · Enemy AI ✅ (data-driven patterns, phases, charging, reactions) · Fourfold Matrix ✅ · Echo Archive ✅ · Companion management ✅ (recruit, active companion, companion combat, levels) · Relationships ✅ · Reawakening ✅ · Mochi ✅ · Loot ✅ · Inventory/Equipment ✅ · Forge ✅ · Quests ◐ (main-quest objective chain) · Narrative ✅ · Save/load ✅ · Audio ◐ (procedural) · Settings ✅ · Diagnostics ◐ (perf overlay `?debug`).
 
 ## Persistence
-`SaveSystem` stores a checksummed envelope (FNV-1a) in localStorage (Capacitor Preferences later). It keeps a rolling backup of the last good save, recovers from a corrupt primary, migrates versions (v1→v3 implemented and tested), and saves after every meaningful action, on `pagehide` and on `visibilitychange`. The **entire combat state is serialisable**, so a battle interrupted by an app kill resumes exactly.
+`SaveSystem` stores a checksummed envelope (FNV-1a) in localStorage (Capacitor Preferences later). It keeps a rolling backup of the last good save, recovers from a corrupt primary, migrates versions (v1→v4 implemented and tested), and saves after every meaningful action, on `pagehide` and on `visibilitychange`. The **entire combat state is serialisable**, so a battle interrupted by an app kill resumes exactly.
 
 ## Conventions
 - Strict TypeScript; no `any` in game logic.

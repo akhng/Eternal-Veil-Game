@@ -52,11 +52,24 @@ function signTexture(text: string, color: string): THREE.CanvasTexture {
   });
 }
 
-export function buildKasumi(q: QualityProfile): Environment {
+export interface DistrictTheme {
+  signs: string[]; neon: string[]; holo: [string, string, string]; lanterns: number | null;
+  fog: number; bg: number; hemi: number; rain: number; street: string;
+}
+
+export const DISTRICTS: Record<string, DistrictTheme> = {
+  lantern_row: { signs: SIGNS, neon: NEON, holo: ['ECHO', 'THE CITY THAT NEVER REMEMBERS', 'AETHER DYNAMICS'], lanterns: 0xff4a3a, fog: 0x1a0f33, bg: 0x120a26, hemi: 0x9a8cff, rain: 1, street: '#0d0b1c' },
+  synapse_exchange: { signs: ['SYNAPSE', '記憶市場', 'BUY · SELL', 'MEMORY 99¥', 'EXCHANGE', '取引', 'LIQUID NOSTALGIA', 'BID'], neon: ['#ffe14a', '#3df2ff', '#ff3d9a', '#5fe08a'], holo: ['SYNAPSE EXCHANGE', 'YOUR PAST IS YOUR FUTURE', 'TICKER: MEMORY +3.2%'], lanterns: null, fog: 0x0f1a2a, bg: 0x081420, hemi: 0x7fd8ff, rain: 0.6, street: '#0a1420' },
+  aether_spire: { signs: ['AETHER', 'ECHO', '研究所', 'AUTHORISED ONLY', 'SPIRE', 'NEURAL', '永遠'], neon: ['#ffffff', '#3df2ff', '#c9a7ff'], holo: ['AETHER DYNAMICS', 'ECHO: WE REMEMBER FOR YOU', 'LAST MEMORY PROTOCOL — DENIED'], lanterns: null, fog: 0x14102a, bg: 0x0a0818, hemi: 0xc9a7ff, rain: 0.3, street: '#10101c' },
+  the_lantern: { signs: ['THE LANTERN', 'ARCADE', 'カラオケ', 'OPEN 24H', 'SAFE', 'HOME'], neon: ['#ffb36a', '#ff3d9a', '#ffe14a'], holo: ['THE LANTERN', 'EVERYONE IS WELCOME', 'MOCHI\'S PLAY AREA →'], lanterns: 0xffb36a, fog: 0x2a1420, bg: 0x1a0a14, hemi: 0xffb38a, rain: 0, street: '#1c1018' },
+};
+
+export function buildKasumi(q: QualityProfile, theme: DistrictTheme = DISTRICTS.lantern_row): Environment {
+  const SIGNS_ = theme.signs, NEON_ = theme.neon;
   const group = new THREE.Group();
   // Wet asphalt street with lane markings and puddle reflections faked by emissive streaks.
   const streetTex = canvasTexture(512, 128, (g) => {
-    g.fillStyle = '#0d0b1c';
+    g.fillStyle = theme.street;
     g.fillRect(0, 0, 512, 128);
     for (let i = 0; i < 260; i++) {
       g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,61,154' : '61,242,255'},${Math.random() * 0.12})`;
@@ -84,14 +97,14 @@ export function buildKasumi(q: QualityProfile): Environment {
     b.position.set(x, h / 2, -9.5 - rand(0, 3));
     group.add(b);
     if (Math.random() < 0.7) {
-      const color = NEON[i % NEON.length];
-      const sign = mesh(new THREE.PlaneGeometry(2.4, 0.9), new THREE.MeshBasicMaterial({ map: signTexture(SIGNS[i % SIGNS.length], color), transparent: true, toneMapped: false }));
+      const color = NEON_[i % NEON_.length];
+      const sign = mesh(new THREE.PlaneGeometry(2.4, 0.9), new THREE.MeshBasicMaterial({ map: signTexture(SIGNS_[i % SIGNS_.length], color), transparent: true, toneMapped: false }));
       sign.position.set(x, rand(3, Math.min(h - 1, 9)), b.position.z + d / 2 + 0.05);
       group.add(sign);
     }
     // Vertical neon strip on building edges.
     if (i % 2 === 0) {
-      const strip = mesh(new THREE.BoxGeometry(0.08, h * 0.8, 0.08), glow(NEON[(i + 2) % NEON.length]), [x + w / 2, h * 0.4, b.position.z + d / 2]);
+      const strip = mesh(new THREE.BoxGeometry(0.08, h * 0.8, 0.08), glow(NEON_[(i + 2) % NEON_.length]), [x + w / 2, h * 0.4, b.position.z + d / 2]);
       group.add(strip);
     }
   }
@@ -112,17 +125,17 @@ export function buildKasumi(q: QualityProfile): Environment {
     g.fillStyle = '#fff';
     g.font = 'bold 54px sans-serif';
     g.textAlign = 'center';
-    g.fillText('ECHO', 256, 100);
+    g.fillText(theme.holo[0], 256, 100);
     g.font = '24px sans-serif';
-    g.fillText('THE CITY THAT NEVER REMEMBERS', 256, 150);
-    g.fillText('AETHER DYNAMICS', 256, 200);
+    g.fillText(theme.holo[1], 256, 150);
+    g.fillText(theme.holo[2], 256, 200);
   });
   const holo = mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshBasicMaterial({ map: holoTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), [4, 13, -12]);
   group.add(holo);
 
   // Strings of red paper lanterns hung along the storefronts — Lantern Row.
   const lanternGeo = new THREE.SphereGeometry(0.22, 10, 8);
-  const lanternMat = glow(0xff4a3a);
+  const lanternMat = glow(theme.lanterns ?? 0x3df2ff);
   const perRow = 30;
   const lanterns = new THREE.InstancedMesh(lanternGeo, lanternMat, perRow * 2);
   const m4 = new THREE.Matrix4();
@@ -135,7 +148,7 @@ export function buildKasumi(q: QualityProfile): Environment {
       lanterns.setMatrixAt(li++, m4);
     }
   }
-  group.add(lanterns);
+  if (theme.lanterns !== null) group.add(lanterns);
   // Vending machines and street props give the street scale.
   for (const x of [-9, 0.5, 8.5]) {
     const vm = mesh(new THREE.BoxGeometry(1, 1.9, 0.8), toon(0x2a3a8a), [x, 0.95, -5.9], 0.03);
@@ -144,7 +157,7 @@ export function buildKasumi(q: QualityProfile): Environment {
   }
 
   // Rain.
-  const rainCount = q.rain;
+  const rainCount = Math.round(q.rain * theme.rain);
   const rainGeo = new THREE.BufferGeometry();
   const rainPos = new Float32Array(rainCount * 6);
   for (let i = 0; i < rainCount; i++) {
@@ -157,14 +170,14 @@ export function buildKasumi(q: QualityProfile): Environment {
   group.add(rain);
 
   // Lighting: a small, fixed light budget for mobile.
-  group.add(new THREE.HemisphereLight(0x9a8cff, 0x201030, 1.0));
+  group.add(new THREE.HemisphereLight(theme.hemi, 0x201030, 1.0));
   const pink = new THREE.PointLight(0xff3d9a, 26, 16, 1.6); pink.position.set(-6, 5, -4);
   const cyan = new THREE.PointLight(0x3df2ff, 26, 16, 1.6); cyan.position.set(6, 5, -4);
   const key = new THREE.DirectionalLight(0xfff0f8, 1.6); key.position.set(-6, 8, 12);
   group.add(pink, cyan, key);
 
   return {
-    group, fog: new THREE.Fog(0x1a0f33, 14, 46), background: new THREE.Color(0x120a26),
+    group, fog: new THREE.Fog(theme.fog, 14, 46), background: new THREE.Color(theme.bg),
     update(t, dt) {
       const p = rainGeo.attributes.position as THREE.BufferAttribute;
       const arr = p.array as Float32Array;
@@ -307,3 +320,131 @@ export function buildVeil(q: QualityProfile): Environment {
     },
   };
 }
+
+// ===================================================================== The Veil — other realms
+export interface RealmTheme {
+  sky: [string, string, string, string];
+  ground: string; vein: string; fog: number; bg: number;
+  props: 'trees' | 'crystals' | 'ruins' | 'coral' | 'spires' | 'ice' | 'void';
+  propColor: number; accent: number;
+  particles: { color: string; dir: 1 | -1; speed: number };
+  hemi: [number, number]; key: number;
+  landmark: 'tree' | 'tower' | 'arch' | 'moon' | 'clock' | 'rift';
+}
+
+export const REALMS: Record<string, RealmTheme> = {
+  living_forest: { sky: ['#06140c', '#123a22', '#3a7a3a', '#c8ff9a'], ground: '#14261a', vein: '#7dff9a', fog: 0x10301c, bg: 0x0a1a10, props: 'trees', propColor: 0x1e3a24, accent: 0xb8ff6a, particles: { color: '180,255,140', dir: 1, speed: 0.4 }, hemi: [0x9aff9a, 0x0a1a0a], key: 0xe8ffd8, landmark: 'tree' },
+  shattered_city: { sky: ['#05050c', '#1a1430', '#3a2a6a', '#9b6bff'], ground: '#14121e', vein: '#9b6bff', fog: 0x1a1430, bg: 0x0c0a18, props: 'ruins', propColor: 0x2a2838, accent: 0xc9a7ff, particles: { color: '200,170,255', dir: 1, speed: 0.6 }, hemi: [0xb09aff, 0x0a0818], key: 0xe8e0ff, landmark: 'tower' },
+  drowned_kingdom: { sky: ['#020a14', '#06283a', '#0a4a5a', '#6ff0ff'], ground: '#0a1e28', vein: '#6ff0ff', fog: 0x06283a, bg: 0x041820, props: 'coral', propColor: 0x1a4a5a, accent: 0xff3f6c, particles: { color: '140,240,255', dir: 1, speed: 0.3 }, hemi: [0x6fd0ff, 0x020a14], key: 0xd8f8ff, landmark: 'arch' },
+  astral_dominion: { sky: ['#000008', '#0a0a30', '#2a1a5a', '#fff3c2'], ground: '#12102a', vein: '#fff3c2', fog: 0x0a0a30, bg: 0x04041a, props: 'spires', propColor: 0x2a2450, accent: 0xfff0b0, particles: { color: '255,245,200', dir: -1, speed: 0.2 }, hemi: [0xfff0c0, 0x08081a], key: 0xffffff, landmark: 'moon' },
+  frozen_expanse: { sky: ['#0a1420', '#2a4a6a', '#8ac8e8', '#ffffff'], ground: '#bcd8e8', vein: '#ffffff', fog: 0x8ab8d8, bg: 0x4a7898, props: 'ice', propColor: 0x9fd8ff, accent: 0xc9a7ff, particles: { color: '255,255,255', dir: -1, speed: 1.2 }, hemi: [0xdff6ff, 0x2a4a6a], key: 0xffffff, landmark: 'clock' },
+  forgotten_realm: { sky: ['#000000', '#08080c', '#14141c', '#3df2ff'], ground: '#0a0a10', vein: '#3df2ff', fog: 0x08080c, bg: 0x020204, props: 'void', propColor: 0x14141c, accent: 0x3df2ff, particles: { color: '61,242,255', dir: 1, speed: 0.25 }, hemi: [0x6a7aa0, 0x000000], key: 0xc8d8ff, landmark: 'rift' },
+};
+
+export function buildRealm(q: QualityProfile, th: RealmTheme): Environment {
+  const group = new THREE.Group();
+  const groundTex = canvasTexture(512, 256, (g) => {
+    g.fillStyle = th.ground;
+    g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 300; i++) {
+      g.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`;
+      g.beginPath(); g.arc(Math.random() * 512, Math.random() * 256, Math.random() * 6, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = th.vein; g.shadowColor = th.vein; g.shadowBlur = 8;
+    for (let i = 0; i < 12; i++) {
+      g.lineWidth = 1 + Math.random() * 2; g.beginPath();
+      let x = Math.random() * 512, y = Math.random() * 256; g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += rand(-40, 40); y += rand(-20, 20); g.lineTo(x, y); }
+      g.stroke();
+    }
+  });
+  const ground = mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshStandardMaterial({ map: groundTex, emissive: 0xffffff, emissiveMap: groundTex, emissiveIntensity: 0.45, roughness: 0.9 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.userData.ground = true;
+  group.add(ground);
+  const skyTex = canvasTexture(16, 256, (g) => {
+    const grd = g.createLinearGradient(0, 0, 0, 256);
+    th.sky.forEach((c, i) => grd.addColorStop([0, 0.45, 0.75, 1][i], c));
+    g.fillStyle = grd; g.fillRect(0, 0, 16, 256);
+  });
+  group.add(mesh(new THREE.SphereGeometry(80, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, toneMapped: false })));
+
+  const P = toon(th.propColor), A = glow(th.accent);
+  const props = new THREE.Group();
+  for (let i = 0; i < q.props + 6; i++) {
+    const x = rand(-20, 20), z = i % 3 === 0 ? rand(5.5, 8) : rand(-16, -6);
+    const hgt = rand(2, 7);
+    let m: THREE.Object3D;
+    switch (th.props) {
+      case 'trees': { const g2 = new THREE.Group(); g2.add(mesh(new THREE.CylinderGeometry(0.2, 0.4, hgt, 6), toon(0x3a2a1a), [0, hgt / 2, 0], 0.04), mesh(new THREE.IcosahedronGeometry(hgt * 0.35, 0), P, [0, hgt, 0], 0.03)); if (i % 4 === 0) g2.add(mesh(new THREE.SphereGeometry(0.12, 8, 6), A, [0.4, hgt * 0.7, 0.4])); m = g2; break; }
+      case 'crystals': case 'ice': m = mesh(new THREE.OctahedronGeometry(hgt * 0.3), th.props === 'ice' ? new THREE.MeshStandardMaterial({ color: th.propColor, transparent: true, opacity: 0.8, roughness: 0.1, emissive: 0x2a5a7a }) : P, [x, hgt * 0.3, z], 0.03); m.scale.y = 2.2; break;
+      case 'ruins': m = mesh(new THREE.BoxGeometry(rand(1, 2.5), hgt, rand(1, 2)), P, [0, hgt / 2, 0], 0.03); m.rotation.z = rand(-0.25, 0.25); break;
+      case 'coral': { const g2 = new THREE.Group(); for (let k = 0; k < 4; k++) { const b = mesh(new THREE.CylinderGeometry(0.06, 0.18, hgt * 0.5, 5), k % 2 ? P : toon(0xff6a8a), [rand(-0.4, 0.4), hgt * 0.25, rand(-0.4, 0.4)], 0.05); b.rotation.z = rand(-0.6, 0.6); g2.add(b); } m = g2; break; }
+      case 'spires': m = mesh(new THREE.ConeGeometry(rand(0.3, 0.8), hgt * 1.5, 5), P, [0, hgt * 0.75, 0], 0.03); if (i % 3 === 0) (m as THREE.Mesh).add(mesh(new THREE.OctahedronGeometry(0.2), A, [0, hgt * 0.8, 0])); break;
+      case 'void': m = mesh(new THREE.BoxGeometry(rand(0.5, 2), rand(0.5, 2), rand(0.5, 2)), P, [0, rand(2, 8), 0], 0.03); m.rotation.set(rand(0, 3), rand(0, 3), 0); m.userData.float = rand(0.3, 1); break;
+    }
+    if (m.position.x === 0 && m.position.z === 0) m.position.set(x, m.position.y, z);
+    else m.position.x = x, m.position.z = z;
+    props.add(m);
+  }
+  group.add(props);
+
+  // Landmark at the far end of the realm (where its boss waits).
+  const lm = new THREE.Group();
+  lm.position.set(11, 0, -2);
+  switch (th.landmark) {
+    case 'tree': lm.add(mesh(new THREE.CylinderGeometry(0.8, 1.6, 9, 8), toon(0x3a2a1a), [0, 4.5, -3], 0.03), mesh(new THREE.IcosahedronGeometry(4, 1), P, [0, 10, -3], 0.02)); break;
+    case 'tower': for (let i = 0; i < 5; i++) { const b = mesh(new THREE.BoxGeometry(2 - i * 0.3, 2.2, 2 - i * 0.3), P, [rand(-0.6, 0.6), 1.1 + i * 2.6, -4], 0.03); b.rotation.y = rand(-0.5, 0.5); lm.add(b); } break;
+    case 'arch': { const a = mesh(new THREE.TorusGeometry(3.5, 0.4, 8, 24, Math.PI), P, [0, 0, -4], 0.03); lm.add(a); break; }
+    case 'moon': lm.add(mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.MeshBasicMaterial({ color: th.accent, fog: false, toneMapped: false }), [0, 18, -40])); break;
+    case 'clock': { const c = mesh(new THREE.TorusGeometry(3, 0.25, 8, 40), A, [0, 6, -6]); lm.add(c, mesh(new THREE.BoxGeometry(0.15, 2.6, 0.1), A, [0, 7, -6]), mesh(new THREE.BoxGeometry(1.8, 0.15, 0.1), A, [0.8, 6, -6])); break; }
+    case 'rift': lm.add(mesh(new THREE.PlaneGeometry(2, 9), additive(th.accent, 0.5), [0, 4.5, -4])); break;
+  }
+  group.add(lm);
+
+  const n = q.embers;
+  const pos = new Float32Array(n * 3);
+  const vel = new Float32Array(n);
+  for (let i = 0; i < n; i++) { pos.set([rand(-20, 20), rand(0, 12), rand(-12, 8)], i * 3); vel[i] = rand(0.3, 1.2) * th.particles.speed; }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pTex = canvasTexture(32, 32, (g) => {
+    const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0, `rgba(${th.particles.color},1)`); grd.addColorStop(1, `rgba(${th.particles.color},0)`);
+    g.fillStyle = grd; g.fillRect(0, 0, 32, 32);
+  });
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.22, map: pTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pts.frustumCulled = false;
+  group.add(pts);
+  group.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], 1.2));
+  const key = new THREE.DirectionalLight(th.key, 1.5); key.position.set(-6, 8, 12);
+  const accentLight = new THREE.PointLight(th.accent, 30, 22, 1.5); accentLight.position.set(9, 4, 1);
+  group.add(key, accentLight);
+  return {
+    group, fog: new THREE.Fog(th.fog, 16, 60), background: new THREE.Color(th.bg),
+    update(t, dt) {
+      const p = pg.attributes.position as THREE.BufferAttribute;
+      const arr = p.array as Float32Array;
+      for (let i = 0; i < n; i++) {
+        arr[i * 3 + 1] += vel[i] * dt * th.particles.dir;
+        arr[i * 3] += Math.sin(t + i) * dt * 0.3;
+        if (arr[i * 3 + 1] > 12) arr[i * 3 + 1] = 0;
+        if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] = 12;
+      }
+      p.needsUpdate = true;
+      for (const c of props.children) if (c.userData.float) { c.rotation.y += dt * 0.2; c.position.y += Math.sin(t * c.userData.float) * 0.003; }
+      accentLight.intensity = 26 + Math.sin(t * 2) * 4;
+      lm.rotation.y = th.landmark === 'clock' ? 0 : lm.rotation.y;
+    },
+  };
+}
+
+/** Builds any environment by theme key. */
+export function buildTheme(q: QualityProfile, key: string): Environment {
+  if (key === 'ash') return buildVeil(q);
+  if (DISTRICTS[key]) return buildKasumi(q, DISTRICTS[key]);
+  if (REALMS[key]) return buildRealm(q, REALMS[key]);
+  return buildKasumi(q);
+}
+
+export function hasTheme(key: string): boolean { return key === 'ash' || !!DISTRICTS[key] || !!REALMS[key]; }

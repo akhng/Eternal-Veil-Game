@@ -2,13 +2,15 @@ import { EventBus } from '../core/events';
 import { GameState, newGame, knowledge, PendingLoot } from '../core/state';
 import { SaveSystem, StorageAdapter } from '../core/save';
 import { createRng } from '../core/rng';
-import type { PoiDef, LootDrop, Condition } from '../core/types';
+import type { PoiDef, LootDrop, Condition, MinigameId } from '../core/types';
 import { check } from '../systems/conditions';
 import { ENCOUNTERS, SCENES, ZONES, COMBAT_BUFFS } from '../data/world';
 import { ENEMIES } from '../data/enemies';
 import { CARDS } from '../data/cards';
 import { CombatEngine } from '../systems/combat/CombatEngine';
-import { applyStoryEffects, travel, visiblePois } from '../systems/narrative';
+import { applyStoryEffects, travel, visiblePois, addCardToDeck } from '../systems/narrative';
+import { updateLivingTreasures } from '../systems/living';
+import { CHARACTERS } from '../data/characters';
 import { generateLoot } from '../systems/loot';
 import { equip } from '../systems/equipment';
 import { runForge, addMaterial } from '../systems/forge';
@@ -22,8 +24,9 @@ import { applyRelationship } from '../systems/relationships';
 
 export type PoiAction =
   | { type: 'scene'; scene: string; then?: PoiAction }
-  | { type: 'encounter'; encounter: string; minigame?: { type: 'neuralBreach' | 'mochiDiscovery'; pitch: string } }
-  | { type: 'minigame'; minigame: 'neuralBreach' | 'mochiDiscovery'; poi: string }
+  | { type: 'encounter'; encounter: string; minigame?: { type: MinigameId; pitch: string } }
+  | { type: 'minigame'; minigame: MinigameId; poi: string }
+  | { type: 'puzzle'; puzzle: string; poi: string }
   | { type: 'travel'; world: 'kasumi' | 'veil'; zone: string }
   | { type: 'none' };
 
@@ -64,6 +67,7 @@ export class Session {
     const poi = this.pois().find((p) => p.id === poiId);
     if (!poi) return { type: 'none' };
     const travelAct: PoiAction | undefined = poi.travel ? { type: 'travel', ...poi.travel } : undefined;
+    if (poi.puzzle && !this.state.flags[`puzzle_${poi.puzzle}`]) return { type: 'puzzle', puzzle: poi.puzzle, poi: poi.id };
     if (poi.minigame) return { type: 'minigame', minigame: poi.minigame, poi: poi.id };
     if (poi.encounter) {
       const enc = ENCOUNTERS[poi.encounter];
@@ -71,7 +75,8 @@ export class Session {
       return { type: 'encounter', encounter: enc.id, minigame: mg };
     }
     let scene = poi.scene;
-    if (poi.sceneAfter && this.conditionMet(poi.sceneAfter.when)) scene = poi.sceneAfter.scene;
+    const after = poi.sceneAfter ? (Array.isArray(poi.sceneAfter) ? poi.sceneAfter : [poi.sceneAfter]) : [];
+    for (const a of after) if (this.conditionMet(a.when)) scene = a.scene;
     // Portals only play their scene the first time.
     if (scene && poi.travel && this.visited(poi.id)) scene = undefined;
     if (scene) return { type: 'scene', scene, then: travelAct };
@@ -87,8 +92,9 @@ export class Session {
   completeScene(sceneId: string) {
     const sc = SCENES[sceneId];
     if (!sc) throw new Error(`Unknown scene ${sceneId}`);
-    applyStoryEffects(this.state, sc.effects, this.bus);
+    if (!this.state.flags[`seen_${sceneId}`] || sc.repeatEffects) applyStoryEffects(this.state, sc.effects, this.bus);
     this.state.flags[`seen_${sceneId}`] = true;
+    for (const ev of updateLivingTreasures(this.state, null)) this.bus.emit({ type: 'living', ...ev });
     this.save();
   }
 
@@ -103,32 +109,53 @@ export class Session {
   }
 
   // ---------------------------------------------------------------- mini-games
-  /** Resolves an optional mini-game. Failure or skip never blocks progress. */
+  /** Resolves an optional mini-game. Failure or skip never blocks progress: an encounter's
+   *  mini-game stays on offer until it succeeds, and every reward has another source. */
   completeMinigame(context: { encounter?: string; poi?: string }, success: boolean): { buffs: string[]; scene?: string } {
     const buffs: string[] = [];
     if (context.encounter) {
       const enc = ENCOUNTERS[context.encounter];
+      if (!success || !enc.minigame) return { buffs };
       this.state.minigamesDone[enc.id] = true;
-      if (success && enc.minigame) {
-        this.state.player.identity.technology += 2;
-        if (enc.minigame.reward.evidence) recordEvidence(this.state, enc.minigame.reward.evidence, this.bus);
-        if (enc.minigame.reward.combatBuff) buffs.push(enc.minigame.reward.combatBuff);
-      }
+      this.state.player.identity.technology += 2;
+      if (enc.minigame.reward.evidence) recordEvidence(this.state, enc.minigame.reward.evidence, this.bus);
+      if (enc.minigame.reward.combatBuff) buffs.push(enc.minigame.reward.combatBuff);
       return { buffs };
     }
-    if (context.poi === 'ash_courtyard') {
-      if (!success) return { buffs, scene: undefined };
-      const already = !!this.state.archive.evidence.king_true_name;
-      if (!this.state.mochi.discoveries.includes('ash_courtyard')) this.state.mochi.discoveries.push('ash_courtyard');
-      this.state.flags.buff_mochi_ring = true;
-      return { buffs, scene: already ? 'courtyard_empty' : 'courtyard_found' };
-    }
-    return { buffs };
+    const poi = context.poi ? this.pois().find((p) => p.id === context.poi) : undefined;
+    const reward = poi?.minigameReward;
+    if (!poi || !success || !reward) return { buffs };
+    const already = reward.evidence ? !!this.state.archive.evidence[reward.evidence] : !!this.state.minigamesDone[`poi_${poi.id}`];
+    this.state.minigamesDone[`poi_${poi.id}`] = true;
+    if (poi.kind === 'discovery' && !this.state.mochi.discoveries.includes(poi.id)) this.state.mochi.discoveries.push(poi.id);
+    if (reward.flag) this.state.flags[reward.flag] = true;
+    if (reward.evidence && !reward.scene) recordEvidence(this.state, reward.evidence, this.bus);
+    this.save();
+    return { buffs, scene: already ? reward.repeatScene : reward.scene };
   }
+
+  /** Environmental puzzles: solving one sets its flag and plays its scene. */
+  completePuzzle(puzzleId: string): void {
+    this.state.flags[`puzzle_${puzzleId}`] = true;
+    this.state.player.identity.memory += 1;
+    this.save();
+  }
+
+  // ---------------------------------------------------------------- companions
+  /** Chooses who fights beside you (any recruited companion with a combat identity, or no one). */
+  setActiveCompanion(id: string | null): boolean {
+    if (this.state.combat) return false;
+    if (id !== null && (!this.state.companions.recruited.includes(id) || !CHARACTERS[id]?.combat)) return false;
+    this.state.companions.active = id;
+    this.save();
+    return true;
+  }
+
+  addCard(cardId: string) { addCardToDeck(this.state, cardId); }
 
   // ---------------------------------------------------------------- combat
   startEncounter(encounterId: string, buffs: string[] = []): CombatEngine {
-    if (encounterId === 'hollow_king' && this.state.flags.buff_mochi_ring) buffs = [...buffs, 'mochi_found_ring'];
+    for (const fb of ENCOUNTERS[encounterId]?.flagBuffs ?? []) if (this.state.flags[fb.flag]) buffs = [...buffs, fb.buff];
     buffs = buffs.filter((b) => COMBAT_BUFFS[b]);
     this.combat = CombatEngine.start(this.state, encounterId, buffs, undefined, this.bus);
     this.save();
@@ -149,6 +176,10 @@ export class Session {
     }
     this.state.combat = null;
     this.combat = null;
+    // Companions grow from every battle fought together, win or lose.
+    if (c.companion) this.state.companionXp[c.companion.id] = (this.state.companionXp[c.companion.id] ?? 0) + 1;
+    // Living Treasures grow from how you played.
+    for (const ev of updateLivingTreasures(this.state, c)) this.bus.emit({ type: 'living', ...ev });
 
     if (outcome === 'defeat') {
       this.state.stats.defeats++;
@@ -196,9 +227,7 @@ export class Session {
       else d.item.archived = true;
     } else if (d.kind === 'card') {
       if (choice === 'adventure') {
-        const n = this.state.deck.length + 1;
-        this.state.deck.push({ uid: `c${n}_${Date.now().toString(36)}`, cardId: d.cardId, uses: { kasumi: 0, veil: 0 }, history: [] });
-        if (!this.state.codex.cardsSeen.includes(d.cardId)) this.state.codex.cardsSeen.push(d.cardId);
+        addCardToDeck(this.state, d.cardId);
       } else {
         addMaterial(this.state, 'memory_dust', CARDS[d.cardId].rarity === 'common' ? 0 : 1);
         addMaterial(this.state, 'neon_scrap', 1);

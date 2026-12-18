@@ -11,6 +11,10 @@ export type GameEvent =
   | { type: 'mochi'; ability: string; text: string }
   | { type: 'combatEnd'; outcome: 'victory' | 'defeat' | 'resolved' }
   | { type: 'evolution'; from: string; to: string }
+  | { type: 'adapted'; enemyId: string; element: string }
+  | { type: 'companion'; id: string; ability: string; combo: boolean }
+  | { type: 'living'; itemUid: string; name: string; level: number; text?: string }
+  | { type: 'aspect'; id: string }
   | { type: 'saved' }
   | { type: 'stateChanged' };
 

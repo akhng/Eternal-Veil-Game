@@ -1,5 +1,6 @@
 import type { Condition } from '../core/types';
 import type { GameState } from '../core/state';
+import { STAGES, relationship } from './relationships';
 
 export function check(state: GameState, c: Condition | undefined): boolean {
   if (!c) return true;
@@ -11,5 +12,9 @@ export function check(state: GameState, c: Condition | undefined): boolean {
     const v = state.flags[c.flag];
     return c.equals === undefined ? !!v : v === c.equals;
   }
+  if ('stage' in c) return STAGES.indexOf(relationship(state, c.stage.character).stage) >= STAGES.indexOf(c.stage.atLeast);
+  if ('recruited' in c) return state.companions.recruited.includes(c.recruited);
+  if ('aspects' in c) return (state.aspects?.length ?? 0) >= c.aspects;
+  if ('level' in c) return state.player.level >= c.level;
   return false;
 }
