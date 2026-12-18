@@ -1,5 +1,7 @@
 import type { ZoneDef, EncounterDef, SceneDef, Condition, StatusId } from '../core/types';
 import { PACKS } from './packs';
+import { BOSS_DEFEATS } from './packs/districts';
+import { STORY_QUESTS } from './story';
 import type { QuestDef, LanternBanter } from './packs/types';
 
 // ------------------------------------------------------------------ Zones
@@ -250,13 +252,23 @@ export const MAIN_QUEST: { id: string; text: string; done: Condition }[] = [
   { id: 'q_signal', text: 'Follow the ECHO signal down Lantern Row', done: { flag: 'kr7_defeated' } },
   { id: 'q_veil', text: 'Step through the Tear in the Veil', done: { flag: 'visited_veil' } },
   { id: 'q_king', text: 'Confront the Hollow King at the Throne of Cinders', done: { flag: 'hollow_king_defeated' } },
-  { id: 'q_remember', text: 'Help the Hollow King remember who he was', done: { flag: 'hollow_king_remembered' } },
-  { id: 'q_cafe', text: 'Something has changed on Lantern Row. Return to Kasumi-9.', done: { flag: 'met_gentleman' } },
-  { id: 'q_end', text: 'Vertical slice complete — keep exploring, forging and replaying the Echo.', done: { flag: '__never__' } },
+  // Remembering is never required to move on: entering the next realm completes these steps too.
+  { id: 'q_remember', text: 'Help the Hollow King remember who he was', done: { any: [{ flag: 'hollow_king_remembered' }, { flag: 'been_living_forest' }] } },
+  { id: 'q_cafe', text: 'Something has changed on Lantern Row. Return to Kasumi-9.', done: { any: [{ flag: 'met_gentleman' }, { flag: 'been_living_forest' }] } },
+  { id: 'q_lantern', text: 'Find somewhere safe to regroup (Mochi has an idea: behind the noodle stand)', done: { flag: 'lantern_found' } },
+  { id: 'q_forest', text: 'Follow the green tear on Lantern Row into the Living Forest', done: { any: [{ flag: 'mother_of_roots_defeated' }, { flag: 'mother_of_roots_remembered' }] } },
+  { id: 'q_exchange', text: 'Take the maglev to the Synapse Exchange', done: { flag: 'been_synapse_exchange' } },
+  { id: 'q_third', text: 'Free a third realm of the Veil to open the maglev to the Aether Spire', done: { count: { of: BOSS_DEFEATS, atLeast: 3 } } },
+  { id: 'q_spire', text: 'Ride the maglev to the Aether Dynamics Spire', done: { flag: 'been_aether_spire' } },
+  { id: 'q_six', text: 'Free all six realms of the Veil (tears in the Exchange and the Spire)', done: { count: { of: BOSS_DEFEATS, atLeast: 6 } } },
+  { id: 'q_forgotten', text: 'Open the door nobody remembers, in the Aether Spire', done: { flag: 'been_forgotten_realm' } },
+  { id: 'q_echo', text: 'Face ECHO Prime at the Heart of ECHO', done: { any: [{ flag: 'echo_prime_defeated' }, { flag: 'echo_prime_remembered' }] } },
+  { id: 'q_choice', text: 'Decide what happens to the two worlds (the Last Memory Protocol)', done: { flag: 'game_complete' } },
+  { id: 'q_after', text: 'The story is yours now. Mochi is still here. Keep exploring, forging and remembering.', done: { flag: '__never__' } },
 ];
 
 /** Main and personal quests contributed by content packs (see data/story.ts for the main arc). */
-export const QUESTS: QuestDef[] = [];
+export const QUESTS: QuestDef[] = [...STORY_QUESTS];
 
 /** Independent companion interactions in the Lantern, keyed by banter id (each is also a scene). */
 export const LANTERN: LanternBanter[] = [];

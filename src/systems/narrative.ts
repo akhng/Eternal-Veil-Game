@@ -73,6 +73,7 @@ export function travel(game: GameState, world: 'kasumi' | 'veil', zone: string):
   if (!z || z.world !== world) throw new Error(`Bad travel target ${world}/${zone}`);
   game.location = { world, zone, x: z.spawn[0], z: z.spawn[1] };
   if (world === 'veil') game.flags.visited_veil = true;
+  game.flags[`been_${zone}`] = true;
 }
 
 export function currentObjective(game: GameState): string {

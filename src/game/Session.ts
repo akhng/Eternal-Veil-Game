@@ -5,6 +5,8 @@ import { createRng } from '../core/rng';
 import type { PoiDef, LootDrop, Condition, MinigameId } from '../core/types';
 import { check } from '../systems/conditions';
 import { ENCOUNTERS, SCENES, ZONES, COMBAT_BUFFS, LANTERN } from '../data/world';
+import { ENDINGS } from '../data/story';
+import { endingOptions, epilogueLines } from '../systems/endings';
 import { ENEMIES } from '../data/enemies';
 import { CARDS } from '../data/cards';
 import { CombatEngine } from '../systems/combat/CombatEngine';
@@ -24,6 +26,7 @@ import { applyRelationship } from '../systems/relationships';
 
 export type PoiAction =
   | { type: 'scene'; scene: string; then?: PoiAction; opens?: PoiDef['opens'] }
+  | { type: 'ending' }
   | { type: 'encounter'; encounter: string; minigame?: { type: MinigameId; pitch: string } }
   | { type: 'minigame'; minigame: MinigameId; poi: string }
   | { type: 'puzzle'; puzzle: string; poi: string }
@@ -74,6 +77,7 @@ export class Session {
       const mg = enc.minigame && !this.state.minigamesDone[enc.id] ? { type: enc.minigame.type, pitch: enc.minigame.pitch } : undefined;
       return { type: 'encounter', encounter: enc.id, minigame: mg };
     }
+    if (poi.ending) return poi.scene ? { type: 'scene', scene: poi.scene, then: { type: 'ending' } } : { type: 'ending' };
     if (poi.lanternRoom) {
       const b = this.nextBanter(poi.lanternRoom);
       if (b) return { type: 'scene', scene: b };
@@ -119,6 +123,25 @@ export class Session {
       this.state.flags[key] = index;
     }
     this.save();
+  }
+
+  /** Endings on offer at the Last Memory Protocol. */
+  endings() { return endingOptions(this.state); }
+
+  /** Choose an ending: returns the ending scene and a relationship-aware epilogue scene. */
+  chooseEnding(id: string): { scene: string; epilogue: string } {
+    const e = ENDINGS.find((x) => x.id === id);
+    if (!e || !check(this.state, e.requires)) throw new Error(`Ending ${id} is not available`);
+    const scene = `ending_${id}`;
+    const epilogue = `epilogue_${id}`;
+    SCENES[scene] = { id: scene, cinematic: true, title: e.title.toUpperCase(), lines: e.lines };
+    SCENES[epilogue] = { id: epilogue, cinematic: true, title: 'EPILOGUE', lines: epilogueLines(this.state, e), repeatEffects: true };
+    this.state.flags[`ending_${id}`] = true;
+    this.state.flags.game_complete = true;
+    this.state.flags.last_ending = id;
+    this.bus.emit({ type: 'ending', id });
+    this.save();
+    return { scene, epilogue };
   }
 
   doTravel(world: 'kasumi' | 'veil', zone: string) {

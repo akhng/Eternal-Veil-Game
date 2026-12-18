@@ -5,15 +5,15 @@ This is the index of the design. Each system has its own document; this file sum
 | System | Doc | Slice status |
 |---|---|---|
 | Core loop | GAMEPLAY_LOOP.md | ✅ Implemented and e2e-tested |
-| World & lore | WORLD_AND_LORE.md | 1 Kasumi-9 district + 1 Veil realm playable; others designed |
-| Characters | CHARACTER_BIBLE.md | Protagonist, Mochi, Hollow King/The Gentleman, Old Hama, wisp in game; others designed |
-| Companions & romance | COMPANION_AND_ROMANCE_SYSTEM.md | Relationship engine and Reawakening (1 character) implemented; companion combat not yet |
+| World & lore | WORLD_AND_LORE.md | ✅ 4 Kasumi-9 locations + all 7 Veil realms playable |
+| Characters | CHARACTER_BIBLE.md | ✅ 13 companions (6 Reawakened, 7 Veil sidekicks), Mochi, ECHO, the parent |
+| Companions & romance | COMPANION_AND_ROMANCE_SYSTEM.md | ✅ Relationships, Reawakening, companion combat, the Lantern, personal quests, optional romance |
 | Resonance Engine | RESONANCE_ENGINE.md | ✅ Implemented: turn structure, Reality Weaving, combos, Mochi, Origin actions |
-| Cards | CARD_SYSTEM.md | 3 elements playable, 8 registered; 7 cards incl. 3 evolutions and 1 boss card |
-| Fourfold Weakness Matrix | FOURFOLD_WEAKNESS_MATRIX.md | ✅ All four layers, data-driven, on 2 enemies |
+| Cards | CARD_SYSTEM.md | ✅ All 8 elements; element, companion and boss cards with evolutions |
+| Fourfold Weakness Matrix | FOURFOLD_WEAKNESS_MATRIX.md | ✅ All four layers on every enemy (17) |
 | Loot & equipment | LOOT_AND_EQUIPMENT.md | ✅ Generation, rarity, comparison, one-touch decisions |
 | Eternal Forge | ETERNAL_FORGE.md | ✅ 3 modes, protection rules, upgrades, 2 recipes |
-| Endings | (WORLD_AND_LORE.md §Endings) | Designed; not implemented |
+| Story & endings | WORLD_AND_LORE.md §Endings | ✅ Main chain, seven aspects, five endings, epilogues |
 
 ## Progression model
 - **Level/XP** → max HP. Small and steady; power comes mostly from understanding, cards and gear.

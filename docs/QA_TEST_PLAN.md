@@ -8,7 +8,7 @@ npm run preview &   # serve dist on :4173
 npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with real taps
 ```
 
-## Automated coverage (53 unit/system tests + 1 e2e playthrough)
+## Automated coverage (102 unit/system tests + 1 e2e playthrough)
 | Area | Tests | File |
 |---|---|---|
 | Reality Weaving: card faces differ by reality, switching cost, reality traits, absorption | 3 | tests/combat.test.ts |
@@ -25,7 +25,12 @@ npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with
 | Skipping mini-games and ignoring clues never blocks progress; a defeated boss can be re-challenged | 2 | tests/loop.test.ts |
 | Balance: informed vs uninformed vs naive over 20 seeds | 1 | tests/loop.test.ts |
 | QA regressions: Behaviour layer confirmable on the King, Guardian block persists, phases never regress, KR-7 re-engageable until freed, finished-battle resume | 5 | tests/qa_regressions.test.ts |
-| **E2E browser**: same route through the real UI with taps, both mini-games played, Intel and Journal opened, reload persistence, zero console errors | 1 | e2e/playthrough.mjs |
+| Phase 2: elements, companion combat, adaptive AI, living treasures, Living Forest balance | 16 | tests/phase2.test.ts |
+| Content integrity: every reference in every pack, four layers on every enemy, every evidence has a source, puzzles solvable, quests well formed | 6 | tests/content.test.ts |
+| Realms: balance (informed/uninformed, 10 seeds) + headless walk per realm | 2–3 each | tests/realm_*.test.ts |
+| Phase 4: Lantern opens and fills up, banter once, relationship variation, Elara and Seraphine quests, warm/cold recruitment, romance only via optional replies, friendship reply ≥ romance reply, bond upgrades at friendship stages, persistence | 10 | tests/phase45.test.ts |
+| Phase 5: Forgotten Realm gate, full truth walk, ECHO Prime, seven aspects, five endings with Mochi, secret-ending hints, relationship-aware epilogues, ECHO balance | 7 | tests/phase45.test.ts |
+| **E2E browser**: same route through the real UI with taps, both mini-games played, Intel and Journal opened, reload persistence, the Lantern, a render tour of 8 more zones, choosing an ending, zero console errors | 1 | e2e/playthrough.mjs |
 
 ## Manual checklist (each build)
 - [ ] One-finger play: every action reachable by a single tap; no hover-only UI.

@@ -219,12 +219,17 @@ export class UI {
     }).filter((i) => i.el).sort((a, b) => a.s.y - b.s.y);
     for (const { s, el } of items) {
       const w = el!.offsetWidth || 120;
-      let x = Math.min(window.innerWidth - w / 2 - 6, Math.max(w / 2 + 6, s.x));
-      let y = Math.min(bottom, Math.max(top, s.y));
-      for (let guard = 0; guard < 8; guard++) {
-        const hit = placed.find((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < 42);
-        if (!hit) break;
-        y = hit.y + 44 <= bottom ? hit.y + 44 : hit.y - 44;
+      const clampX = (v: number) => Math.min(window.innerWidth - w / 2 - 6, Math.max(w / 2 + 6, v));
+      const clampY = (v: number) => Math.min(bottom, Math.max(top, v));
+      const x0 = clampX(s.x), y0 = clampY(s.y);
+      const free = (cx: number, cy: number) => !placed.some((q) => Math.abs(q.x - cx) < (q.w + w) / 2 + 4 && Math.abs(q.y - cy) < 42);
+      // Nearest free slot: first straight down/up in rows, then sideways.
+      let x = x0, y = y0;
+      search: for (const dx of [0, -1, 1, -2, 2]) {
+        for (const dy of [0, 44, -44, 88, -88, 132, -132]) {
+          const cx = clampX(x0 + dx * (w / 2 + 40)), cy = clampY(y0 + dy);
+          if (free(cx, cy)) { x = cx; y = cy; break search; }
+        }
       }
       placed.push({ x, y, w });
       el!.style.left = `${x}px`;
@@ -300,6 +305,10 @@ export class UI {
       }
       case 'travel':
         await this.travel(action.world, action.zone);
+        return;
+      case 'ending':
+        await this.endingChoice();
+        this.afterExploreAction();
         return;
       case 'minigame': {
         this.r.react('mochi', 'happy');
@@ -468,6 +477,34 @@ export class UI {
             mg ? h('button.btn', { 'data-testid': 'do-minigame', onclick: () => go(true) }, `⌁ ${MG_LABEL[mg.type]}`) : null,
             h('button.btn.primary', { 'data-testid': 'fight', onclick: () => go(false) }, mg ? 'Skip & Fight' : 'Fight')),
           h('button.btn.ghost', { style: { width: '100%', marginTop: '8px' }, onclick: () => { bg.remove(); resolve(); } }, 'Not yet — keep exploring'),
+        ));
+      this.$.overlay.append(bg);
+    });
+  }
+
+  // =================================================================== endings
+  /** The Last Memory Protocol: choose what happens to the two worlds. Can be revisited. */
+  private endingChoice(): Promise<void> {
+    return new Promise((resolve) => {
+      const opts = this.session.endings();
+      const pick = async (id: string) => {
+        bg.remove();
+        const { scene, epilogue } = this.session.chooseEnding(id);
+        this.audio.sfx('legendary');
+        await this.playScene(scene);
+        await this.playScene(epilogue);
+        this.toast('✦ THE END — but Mochi says the walk isn\'t over. Keep exploring.', 'combo');
+        resolve();
+      };
+      const bg = h('div.modal-bg', { 'data-testid': 'endings' },
+        h('div.sheet', {},
+          h('div.muted', { style: { fontSize: '12px', letterSpacing: '.14em', textTransform: 'uppercase' } }, 'ECHO · Last Memory Protocol'),
+          h('h2', {}, 'What happens to the two worlds?'),
+          ...opts.map((o) => h('div.entry' + (o.available ? '' : '.locked'), { style: o.available ? {} : { opacity: '.6' } },
+            h('b', {}, o.title), h('div', {}, o.choice), h('div.muted', {}, o.summary),
+            o.missing?.length ? h('div.muted', {}, 'Still missing: ', o.missing.join(' · ')) : null,
+            o.available ? h('button.btn.primary', { 'data-ending': o.id, style: { marginTop: '6px' }, onclick: () => pick(o.id) }, 'Choose this') : null)),
+          h('button.btn.ghost', { style: { width: '100%', marginTop: '8px' }, onclick: () => { bg.remove(); resolve(); } }, 'Not yet — there is more to remember'),
         ));
       this.$.overlay.append(bg);
     });

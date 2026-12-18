@@ -33,3 +33,15 @@
 **D-016 — Scene effects apply once.** A scene's effects (relationships, evidence) apply only the first time it is seen, unless it is marked `repeatEffects` (Mochi's harmless treats). This enforces the "no affection farming" rule in data.
 
 **D-017 — Encounter mini-games stay on offer until they succeed.** This supersedes part of D-008. Still at most one per encounter start, always skippable, never required.
+
+**D-018 — Realms built by parallel agents to one brief.** Four realm packs were written at the same time by separate agents, each owning one pack file and one test file, to a shared brief (four weakness layers, Kasumi clue, puzzle, optional mini-game, balance thresholds). Shared files were changed only by the integrator. The content test checks every cross-reference.
+
+**D-019 — Romance is a reply, not a system.** A few Lantern scenes end with two optional replies. One may set `romance` (only for characters open to it, at Unspoken Feelings or deeper); the other is a friendship reply with an equal or larger relationship gain. There is no affection meter or dating loop, and companion power unlocks at Trust.
+
+**D-020 — The Lantern is a queue of data, not a script.** Each room plays its first unseen interaction whose condition holds. New companions add interactions by adding data, so the hideout fills up as the cast grows.
+
+**D-021 — Remembering is never required to progress.** Main-quest steps that ask you to help a boss remember also complete when you move on to the next realm. The six realm doors need six *defeats*, not resolutions. Only the secret ending asks for every truth.
+
+**D-022 — Mochi is the seventh aspect, and is never spent.** The Kinship aspect lives in Mochi. The Imperfect Miracle *shares* it; no ending removes or sacrifices Mochi, and a test checks that every ending and epilogue includes Mochi.
+
+**D-023 — The protagonist is addressed without gender.** Companions call the protagonist "kid", "family" or by name, never "brother" or "sister".

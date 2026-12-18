@@ -15,6 +15,7 @@ export type GameEvent =
   | { type: 'companion'; id: string; ability: string; combo: boolean }
   | { type: 'living'; itemUid: string; name: string; level: number; text?: string }
   | { type: 'aspect'; id: string }
+  | { type: 'ending'; id: string }
   | { type: 'saved' }
   | { type: 'stateChanged' };
 

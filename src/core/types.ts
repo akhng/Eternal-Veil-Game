@@ -284,6 +284,7 @@ export interface PoiDef {
   repeatable?: boolean;
   puzzle?: string;                 // environmental puzzle id (see data/puzzles)
   npc?: string;                    // render an NPC/creature model at this marker
+  ending?: boolean;                // the Last Memory Protocol: choosing an ending
   lanternRoom?: string;            // a room of the Lantern: plays the next unseen companion interaction
   opens?: 'quests' | 'evidence' | 'enemies' | 'codex' | 'deck' | 'gear' | 'identity' | 'bonds'; // opens a journal view after the scene
 }

@@ -201,6 +201,40 @@ await page.locator('[data-tab="identity"]').tap(); await sleep(200); await snap(
 await page.locator('[data-tab="gear"]').tap(); await sleep(200); await snap('journal-gear');
 await page.getByTestId('close-journal').tap();
 
+// Phase 4: the Lantern sanctuary.
+zone0 = 'lantern_row';
+await page.evaluate(() => { const v = window.__veil; v.session.doTravel('kasumi', 'lantern_row'); v.ui.explore(); });
+await tapPoi('lantern_door');
+await dialogue(); await sleep(600);
+if ((await st()).location.zone !== 'the_lantern') throw new Error('Did not reach the Lantern');
+zone0 = 'the_lantern';
+await snap('lantern');
+await tapPoi('lt_lounge');
+await dialogue();
+step('Lantern interactions seen: ' + (await st()).lantern.seen.join(', '));
+
+// Phase 3/5: every realm and district renders with its own theme, without errors.
+for (const [world, z] of [['kasumi', 'synapse_exchange'], ['kasumi', 'aether_spire'], ['veil', 'living_forest'], ['veil', 'shattered_city'], ['veil', 'drowned_kingdom'], ['veil', 'astral_dominion'], ['veil', 'frozen_expanse'], ['veil', 'forgotten_realm']]) {
+  await page.evaluate(([w, zz]) => { const v = window.__veil; v.session.doTravel(w, zz); v.ui.explore(); }, [world, z]);
+  await sleep(900); await snap('zone-' + z);
+  const stats = await page.evaluate(() => window.__veil.renderer.stats);
+  if (!stats.drawCalls) throw new Error('Nothing rendered in ' + z);
+}
+step('Rendered 8 more zones: districts and six realms');
+
+// Phase 5: the Last Memory Protocol (endings), after ECHO Prime is faced.
+await page.evaluate(() => { const v = window.__veil; v.session.state.flags.echo_prime_defeated = true; v.ui.explore(); });
+zone0 = 'forgotten_realm';
+await tapPoi('the_choice');
+await dialogue();
+for (let i = 0; i < 20 && !(await exists('endings')); i++) await sleep(150);
+await snap('endings');
+await page.locator('[data-ending="eternal_order"]').tap();
+await sleep(300); await dialogue(); await sleep(300); await dialogue();
+if (!(await st()).flags.ending_eternal_order) throw new Error('Ending not recorded');
+step('Ending chosen and epilogue played: Eternal Order');
+await page.evaluate(() => { const v = window.__veil; v.session.doTravel('kasumi', 'lantern_row'); v.ui.explore(); });
+
 // Renderer budget snapshot (draw calls/triangles are meaningful; fps under SwiftShader is not).
 for (const tier of ['low', 'high']) {
   await page.evaluate((t) => window.__veil.renderer.setQuality(t), tier);
