@@ -194,7 +194,7 @@ describe('Phase 5 — the Forgotten Realm, the truths, and the endings', () => {
     play(s, 'lobby_terminal'); // ECHO's mission statement (Spire)
     expect(play(s, 'unwritten_door')).toBe('forgotten_enter');
     expect(s.state.location.zone).toBe('forgotten_realm');
-    expect(currentObjective(s.state)).toMatch(/ECHO Prime/);
+    expect(currentObjective(s.state)).toMatch(/Face ECHO/);
 
     expect(play(s, 'vesper')).toBe('vesper_meet');
     expect(play(s, 'vesper')).toBe('vesper_again');
@@ -249,7 +249,7 @@ describe('Phase 5 — the Forgotten Realm, the truths, and the endings', () => {
     const secret = opts.find((o) => o.id === 'imperfect_miracle')!;
     expect(secret.available).toBe(false);
     expect(secret.title).toBe('???');
-    expect(secret.missing).toEqual(['All seven primordial aspects']);
+    expect(secret.missing).toEqual(['All Seven Gifts']);
     expect(() => s.chooseEnding('imperfect_miracle')).toThrow();
 
     for (const a of ['aspect_hearth', 'aspect_growth', 'aspect_structure', 'aspect_sorrow', 'aspect_truth', 'aspect_time']) applyStoryEffects(s.state, [{ type: 'aspect', id: a }]);

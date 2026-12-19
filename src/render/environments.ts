@@ -11,20 +11,20 @@ export interface Environment {
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-// ===================================================================== Kasumi-9
-const SIGNS = ['KASUMI-9', 'ECHO', 'ラーメン', 'MEMORY 24H', '夢屋', 'NEURAL BAR', 'カスミ', 'AETHER', '記憶', 'LANTERN'];
-const NEON = ['#ff3d9a', '#3df2ff', '#ffe14a', '#9b6bff', '#ff6a3d', '#5fe08a'];
+// ===================================================================== Kasumi, an ordinary seaside town
+const SIGNS = ['NOODLES', 'CAFÉ', 'LAUNDRY', 'BAKERY', 'ラーメン', 'BOOKS', 'FLOWERS', 'PHARMACY', 'KARAOKE', 'LANTERN ST.'];
+const NEON = ['#ffb36a', '#ff8a8a', '#ffe08a', '#9fe0c0', '#a8c8ff', '#ffc8e0'];
 
 function windowTexture(seed: number): THREE.CanvasTexture {
   return canvasTexture(64, 128, (g) => {
-    g.fillStyle = '#0a0818';
+    g.fillStyle = '#2a2236';
     g.fillRect(0, 0, 64, 128);
     for (let y = 4; y < 128; y += 8) {
       for (let x = 4; x < 64; x += 8) {
         const r = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453;
         const v = r - Math.floor(r);
         if (v > 0.55) {
-          g.fillStyle = v > 0.92 ? '#ffd9a0' : v > 0.8 ? '#7fe6ff' : v > 0.7 ? '#ff9ad5' : '#3a3560';
+          g.fillStyle = v > 0.85 ? '#ffd9a0' : v > 0.72 ? '#ffc070' : v > 0.66 ? '#fff0c8' : '#4a4058';
           g.fillRect(x, y, 5, 5);
         }
       }
@@ -58,10 +58,10 @@ export interface DistrictTheme {
 }
 
 export const DISTRICTS: Record<string, DistrictTheme> = {
-  lantern_row: { signs: SIGNS, neon: NEON, holo: ['ECHO', 'THE CITY THAT NEVER REMEMBERS', 'AETHER DYNAMICS'], lanterns: 0xff4a3a, fog: 0x1a0f33, bg: 0x120a26, hemi: 0x9a8cff, rain: 1, street: '#0d0b1c' },
-  synapse_exchange: { signs: ['SYNAPSE', '記憶市場', 'BUY · SELL', 'MEMORY 99¥', 'EXCHANGE', '取引', 'LIQUID NOSTALGIA', 'BID'], neon: ['#ffe14a', '#3df2ff', '#ff3d9a', '#5fe08a'], holo: ['SYNAPSE EXCHANGE', 'YOUR PAST IS YOUR FUTURE', 'TICKER: MEMORY +3.2%'], lanterns: null, fog: 0x0f1a2a, bg: 0x081420, hemi: 0x7fd8ff, rain: 0.6, street: '#0a1420' },
-  aether_spire: { signs: ['AETHER', 'ECHO', '研究所', 'AUTHORISED ONLY', 'SPIRE', 'NEURAL', '永遠'], neon: ['#ffffff', '#3df2ff', '#c9a7ff'], holo: ['AETHER DYNAMICS', 'ECHO: WE REMEMBER FOR YOU', 'LAST MEMORY PROTOCOL — DENIED'], lanterns: null, fog: 0x14102a, bg: 0x0a0818, hemi: 0xc9a7ff, rain: 0.3, street: '#10101c' },
-  the_lantern: { signs: ['THE LANTERN', 'ARCADE', 'カラオケ', 'OPEN 24H', 'SAFE', 'HOME'], neon: ['#ffb36a', '#ff3d9a', '#ffe14a'], holo: ['THE LANTERN', 'EVERYONE IS WELCOME', 'MOCHI\'S PLAY AREA →'], lanterns: 0xffb36a, fog: 0x2a1420, bg: 0x1a0a14, hemi: 0xffb38a, rain: 0, street: '#1c1018' },
+  lantern_row: { signs: SIGNS, neon: NEON, holo: ['ECHO', 'Never forget a thing again!', 'Free on every phone'], lanterns: 0xff4a3a, fog: 0x2e2140, bg: 0x241a36, hemi: 0xffc8a0, rain: 0.4, street: '#2a2430' },
+  synapse_exchange: { signs: ['MARKET', 'FRUIT & VEG', 'PAWNSHOP', 'FISH', 'BUS STATION', '市場', 'TOYS', 'TEA'], neon: ['#ffe08a', '#9fe0c0', '#ff8a8a', '#a8c8ff'], holo: ['MARKET SQUARE', 'Fresh every morning', 'Next bus: Downtown 5 min'], lanterns: 0xffc070, fog: 0x2a2a3a, bg: 0x1e2232, hemi: 0xffe0b0, rain: 0.2, street: '#2a2a32' },
+  aether_spire: { signs: ['ECHO', 'OFFICES', 'TV STUDIO', 'STAFF ONLY', 'LOBBY', 'COFFEE', 'BANK'], neon: ['#ffffff', '#a8c8ff', '#c9b8ff'], holo: ['ECHO', 'We remember, so you don\'t have to', 'The ECHO Company'], lanterns: null, fog: 0x262840, bg: 0x1a1c30, hemi: 0xd8d8ff, rain: 0.1, street: '#24242e' },
+  the_lantern: { signs: ['THE LANTERN', 'NOW SHOWING', 'POPCORN', 'TICKETS', 'EXIT', 'HOME'], neon: ['#ffb36a', '#ff8a8a', '#ffe08a'], holo: ['THE LANTERN', 'EVERYONE IS WELCOME', 'MOCHI\'S PLAY AREA →'], lanterns: 0xffb36a, fog: 0x2a1420, bg: 0x1a0a14, hemi: 0xffb38a, rain: 0, street: '#1c1018' },
 };
 
 export function buildKasumi(q: QualityProfile, theme: DistrictTheme = DISTRICTS.lantern_row): Environment {
@@ -72,17 +72,17 @@ export function buildKasumi(q: QualityProfile, theme: DistrictTheme = DISTRICTS.
     g.fillStyle = theme.street;
     g.fillRect(0, 0, 512, 128);
     for (let i = 0; i < 260; i++) {
-      g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,61,154' : '61,242,255'},${Math.random() * 0.12})`;
+      g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,190,110' : '255,230,170'},${Math.random() * 0.08})`;
       g.fillRect(Math.random() * 512, Math.random() * 128, Math.random() * 40, 1 + Math.random() * 2);
     }
     g.fillStyle = 'rgba(255,225,74,0.5)';
     for (let x = 0; x < 512; x += 48) g.fillRect(x, 62, 26, 3);
   });
-  const ground = mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshStandardMaterial({ map: streetTex, roughness: 0.35, metalness: 0.5, emissive: 0xffffff, emissiveMap: streetTex, emissiveIntensity: 0.6 }));
+  const ground = mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshStandardMaterial({ map: streetTex, roughness: 0.6, metalness: 0.2, emissive: 0xffffff, emissiveMap: streetTex, emissiveIntensity: 0.45 }));
   ground.rotation.x = -Math.PI / 2;
   ground.userData.ground = true;
   group.add(ground);
-  const sidewalk = mesh(new THREE.BoxGeometry(40, 0.25, 4), toon(0x221d38), [0, 0.12, -7]);
+  const sidewalk = mesh(new THREE.BoxGeometry(40, 0.25, 4), toon(0x4a4250), [0, 0.12, -7]);
   group.add(sidewalk);
 
   // Building rows behind the street (and a lower row in front for depth, kept short so it never hides the player).
@@ -90,7 +90,8 @@ export function buildKasumi(q: QualityProfile, theme: DistrictTheme = DISTRICTS.
   const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
   const count = q.buildings;
   for (let i = 0; i < count; i++) {
-    const w = rand(2.5, 4.5), h = rand(8, 22), d = rand(3, 5);
+    const downtown = theme === DISTRICTS.aether_spire;
+    const w = rand(2.5, 4.5), h = downtown ? rand(10, 22) : rand(4.5, 10), d = rand(3, 5);
     const x = -22 + (i / count) * 44 + rand(-0.5, 0.5);
     const b = new THREE.Mesh(buildingGeo, winMats[i % winMats.length]);
     b.scale.set(w, h, d);
@@ -108,21 +109,20 @@ export function buildKasumi(q: QualityProfile, theme: DistrictTheme = DISTRICTS.
       group.add(strip);
     }
   }
-  // Distant megatowers.
+  // Distant hills (town) or office towers (Downtown).
   for (let i = 0; i < 6; i++) {
+    if (theme !== DISTRICTS.aether_spire) { group.add(mesh(new THREE.SphereGeometry(rand(10, 16), 12, 8), toon(0x3a3a52), [rand(-34, 34), -4, -36 - rand(0, 8)])); continue; }
     const t = mesh(new THREE.BoxGeometry(rand(4, 7), rand(35, 60), 4), winMats[i % 4], [rand(-30, 30), 20, -30 - rand(0, 10)]);
     group.add(t);
   }
-  // A giant hologram billboard: "THE CITY THAT NEVER REMEMBERS".
+  // A big ECHO billboard: the app everybody has.
   const holoTex = canvasTexture(512, 256, (g) => {
     const grd = g.createLinearGradient(0, 0, 512, 256);
-    grd.addColorStop(0, 'rgba(61,242,255,0.55)');
-    grd.addColorStop(1, 'rgba(255,61,154,0.55)');
+    grd.addColorStop(0, 'rgba(120,200,255,0.5)');
+    grd.addColorStop(1, 'rgba(200,160,255,0.5)');
     g.fillStyle = grd;
     g.fillRect(0, 0, 512, 256);
-    g.fillStyle = 'rgba(255,255,255,0.08)';
-    for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 512, 1);
-    g.fillStyle = '#fff';
+        g.fillStyle = '#fff';
     g.font = 'bold 54px sans-serif';
     g.textAlign = 'center';
     g.fillText(theme.holo[0], 256, 100);

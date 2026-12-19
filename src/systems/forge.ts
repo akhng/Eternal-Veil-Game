@@ -43,7 +43,7 @@ export function runForge(game: GameState): string[] {
     const y = SALVAGE_YIELD[item.rarity];
     for (const [m, n] of Object.entries(y)) addMaterial(game, m, n);
     game.inventory.items.splice(game.inventory.items.indexOf(item), 1);
-    log.push(`Salvaged ${itemName(item)} → ${Object.entries(y).map(([m, n]) => `${n} ${MATERIALS[m].name}`).join(', ') || 'nothing'}`);
+    log.push(`Recycled ${itemName(item)} → ${Object.entries(y).map(([m, n]) => `${n} ${MATERIALS[m].name}`).join(', ') || 'nothing'}`);
   }
 
   const craft = () => {
@@ -57,7 +57,7 @@ export function runForge(game: GameState): string[] {
       game.forge.crafted.push(r.id);
       const slot = ITEM_TEMPLATES[r.result].slot;
       if (!equippedIn(game, slot)) equip(game, item.uid);
-      log.push(`Forged ${ITEM_TEMPLATES[r.result].name}! ${r.description}`);
+      log.push(`Made ${ITEM_TEMPLATES[r.result].name}! ${r.description}`);
     }
   };
   const upgrade = () => {
@@ -72,7 +72,7 @@ export function runForge(game: GameState): string[] {
         pay(game, cost);
         it.level++;
         progressed = true;
-        log.push(`Upgraded ${ITEM_TEMPLATES[it.templateId].name} to +${it.level - 1}.`);
+        log.push(`Fixed up ${ITEM_TEMPLATES[it.templateId].name} to +${it.level - 1}.`);
       }
     }
   };

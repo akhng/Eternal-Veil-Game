@@ -1,40 +1,47 @@
-# World and Lore
+# World and Story
+
+Names, places and tone follow `docs/STYLE_GUIDE.md`.
 
 ## The premise
-The Veil is the original memory structure of existence. It was shattered when the **First Light** failed. That collapse was caused by a technology that tried to preserve memory by consuming it. Aether Dynamics' **ECHO** neural network, built to simulate and preserve human memories, has accidentally reconnected to the Veil and is rebuilding that same technology.
+You live in **Kasumi**, an ordinary seaside town: a high street with paper lanterns, a noodle stand, a café, a park, a market square and, downtown, the glass office of the company behind **ECHO**. ECHO is the app everyone has on their phone. It remembers everything for you (birthdays, photos, where you left your keys), so people slowly forget how to remember.
 
-The protagonist's parent built ECHO to hold the world's memory together against the **Unmaking**. Aether Dynamics taught it to take instead. The parent sold their own memories to ECHO until they were *unwritten* (everyone believes they died two years ago), and hid the one thing they could not let ECHO keep in the space they left: the seventh primordial aspect, **Kinship**, folded into the memory of a small dog who loved their child. That dog is **Mochi**. The truth is pieced together from the memorial wall (Lantern Row), ECHO's mission statement (the Spire) and a recording in the Unwritten Study (Forgotten Realm).
+Your parent worked at the ECHO company and has been gone for two years. Everyone believes they died; in truth they let ECHO erase them on purpose, and hid the one thing they could not let ECHO keep, the seventh of the **Seven Gifts** (**Family**), in the memory of a small dog who loved their child. That dog is **Mochi**. One night your phone buzzes with a message from your parent's old account, and Mochi leads you through a door into **the Dream**: the world where every forgotten memory ends up. Troubles from everyday life take shape there. You help the people trapped in it wake up.
 
-## Kasumi-9 — "The City That Never Remembers"
-A Japanese-inspired neon megacity. AI runs the infrastructure; memory is a currency. People sell memories for rent and buy other people's to feel something.
-- **Lantern Row**: an undercity market district of paper lanterns, vending machines, rain, and the Memorial Wall for people who sold every memory they had.
-- **The Lantern**: an abandoned entertainment complex under the Row, the companions' secret sanctuary. ECHO has no record of it.
-- **The Synapse Exchange**: the memory trading floor. Memory Brokers, pawn booths, the ticker that crashed the day ECHO went live. Tears to the Shattered City and the Drowned Kingdom.
-- **The Aether Dynamics Spire**: ECHO's home. Opens after three realms are freed. Tears to the Astral Dominion and the Frozen Expanse, and, once all six realms are freed, a door nobody remembers into the Forgotten Realm.
-- Designed, not built: Kurogane Undercity, the Floating Gardens.
+The truth is pieced together from your parent's note on the Memory Wall (Lantern Street), ECHO's big promise (Downtown) and a recording at your parent's desk (the Land of Lost Things).
 
-## The Veil — the Seven Realms
-| Realm | Identity | Boss → Reawakened | Sidekick | Aspect |
+## Awake: the town of Kasumi
+(World id `kasumi`.)
+- **Lantern Street** (`lantern_row`): your street. Paper lanterns, Old Hama's noodle stand, a café, a laundromat, and the Memory Wall.
+- **The Lantern** (`the_lantern`): an old closed-down cinema behind the noodle stand; your friends' hideout. ECHO has no record of it.
+- **Market Square** (`synapse_exchange`): a busy market with stalls, a pawnshop, a big clock, a price board and the bus station. The Pawnbroker buys people's old photos and keepsakes. Doors to the Upside-Down City and the Drowned Palace.
+- **Downtown** (`aether_spire`): office towers, the ECHO company's glass building and a TV studio. Opens (by tram) after three Dream places are freed. Doors to the Starlit Stage and the Frozen Clocktower, and, once all six are freed, a door nobody remembers into the Land of Lost Things.
+- **Look:** everyday shop signs (NOODLES, CAFÉ, LAUNDRY, BAKERY…), warm window light, low buildings and distant hills. Downtown keeps its office towers.
+
+## The Dream: seven places
+(World id `veil`.)
+| Place (id) | What it is | Boss → wakes up as | Dream friend | Gift |
 |---|---|---|---|---|
-| **Kingdom of Ash** | A kingdom that burned its memories to stay warm | Hollow King → The Gentleman | Seraphine | Hearth |
-| **Living Forest** | Memory as growth; trees that remember | Mother of Roots → The Botanist | Elara | Growth |
-| **Shattered City** | The original reality's broken architecture | The Architect → The Systems Engineer | Kael | Structure |
-| **Drowned Kingdom** | Grief kept underwater | Drowned Empress → The Heiress | Nerissa | Sorrow |
-| **Astral Dominion** | Memories as stars | The Starborn → The Influencer | Orion | Truth |
-| **Frozen Expanse** | Preservation taken too far | Eternal Witness → The Timekeeper | Isolde | Time |
-| **Forgotten Realm** | Everything ECHO erased | ECHO Prime | Vesper | Kinship (Mochi) |
+| **The Kingdom of Ash** (`kingdom_of_ash`) | A burnt-out storybook castle | The Hollow King → The Gentleman | Seraphine | Warmth |
+| **The Whispering Woods** (`living_forest`) | A forest where trees remember | The Mother of Roots → Ivy Sato | Elara | Growth |
+| **The Upside-Down City** (`shattered_city`) | Streets that fold, stairs to nowhere | The Architect → Itsuki Mori | Kael | Shelter |
+| **The Drowned Palace** (`drowned_kingdom`) | A palace under a sea of tears | The Drowned Empress → Mirei Tsukishiro | Nerissa | Tears |
+| **The Starlit Stage** (`astral_dominion`) | A sky that is also a stage | The Starborn → Lumi | Orion | Honesty |
+| **The Frozen Clocktower** (`frozen_expanse`) | Snow where time has stopped | The Clock Watcher → Kenji Okabe | Isolde | Patience |
+| **The Land of Lost Things** (`forgotten_realm`) | Where lost socks, lost names and lost people go | ECHO | Vesper | Family (Mochi) |
 
-## How the worlds affect each other (implemented examples)
-- Freeing the wisp bound inside KR-7 (Kasumi-9) makes it appear in the Kingdom of Ash, where it gives you a primary-weakness lead.
-- Resolving the Hollow King (the Veil) makes a new café and a new person, **The Gentleman**, appear on Lantern Row (Reawakening).
-- Your parent's note in Kasumi-9 is one of the three pieces of the Hollow King's Origin Fracture.
+Gift ids are unchanged (`hearth`, `growth`, `structure`, `sorrow`, `truth`, `time`, `kinship`).
+
+## How the two worlds affect each other (implemented examples)
+- Freeing the ash-sprite stuck inside the Park Warden Goose (Awake) makes it appear in the Kingdom of Ash, where it gives you a lead on the King's Secret weakness.
+- Making peace with the Hollow King (the Dream) makes a new café and a new person, **The Gentleman**, appear on Lantern Street (waking up).
+- Your parent's note on the Memory Wall is one of the three Clues for the Hollow King's Breakthrough.
 
 ## Endings (implemented: `src/data/story.ts`, `src/systems/endings.ts`)
-Chosen at the Last Memory Protocol, after ECHO Prime is defeated or helped to let go. Can be revisited after the credits.
-1. **Eternal Order**: ECHO is restored; the worlds are safe and still, and people are allowed to forget. Always available.
-2. **Age of Ash**: every stolen memory returns at once; the Veil burns to embers and both worlds rebuild. Always available.
-3. **The Last Guardian**: the protagonist takes ECHO's place between the worlds. Needs 4 aspects.
-4. **Unmaking**: both worlds fold back into the original reality and begin again. Needs the First Dawn (original reality).
-5. **The Imperfect Miracle** *(secret)*: needs the parent's truth, Mochi's nature, all seven aspects, the original reality and the cost of ECHO. The worlds grow back together, imperfectly; ECHO becomes a librarian who lends memories; your parent comes home, remembering you (and mostly the dog). It stays hidden until three of its five discoveries are made, then shows what is missing.
+Chosen at **The Last Choice**, after ECHO is beaten or helped to let go. Can be revisited after the credits.
+1. **Eternal Order** (fix ECHO): the Dream goes still; nobody loses anything again, because nobody remembers too much. Always available.
+2. **Age of Ash** (break ECHO): every lost memory comes home in one night; the Dream burns down to embers and everyone learns to remember again. Always available.
+3. **The Last Guardian** (take ECHO's place): you become the bridge between the worlds. Needs 4 Gifts.
+4. **Unmaking** (start over): Kasumi and the Dream fold back into the world that came first. Needs the First Morning (`original_reality_seen`).
+5. **The Imperfect Miracle** *(secret; sew them back together)*: needs your parent's truth, Mochi's nature, all Seven Gifts, the world that came first and what ECHO has cost. The worlds are sewn back together, imperfectly; ECHO becomes a librarian who lends memories; your parent comes home, remembering you (and mostly the dog). It stays hidden until three of its five discoveries are made, then shows what is missing.
 
-Mochi is alive and with the protagonist in every ending (tested). The epilogue gives every recruited companion a future: a friendship line, a closer line at Attachment or deeper, a romantic line only if the player chose a romance, and a "reborn" line for the Unmaking.
+Mochi is alive and with you in every ending (tested). The epilogue gives every friend who joined you a future: a friendship line, a closer line at Attachment or deeper, a romantic line only if you chose a romance, and a "reborn" line for the Unmaking.

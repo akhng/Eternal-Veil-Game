@@ -1,5 +1,5 @@
 import { PACKS } from './packs';
-// Echo Archive evidence registry. Every clue that can be learned lives here.
+// Notebook clue registry. Every clue that can be learned lives here.
 // Evidence is never lost once recorded, and every clue below has at least one
 // repeatable source so it can never become permanently missable.
 export interface EvidenceDef {
@@ -9,62 +9,62 @@ export interface EvidenceDef {
   category: 'observation' | 'conversation' | 'behaviour' | 'environment' | 'history' | 'mochi';
   world: 'kasumi' | 'veil';
   relatesTo?: string[];   // enemy ids
-  sources: string[];      // where it can be found (for the Archive "unresolved" hints)
+  sources: string[];      // where it can be found (for the Notebook "unresolved" hints)
 }
 
 export const EVIDENCE: Record<string, EvidenceDef> = {
   echo_signal: {
-    id: 'echo_signal', title: 'A Signal With Your Name',
-    text: 'Your neural jack pinged at 03:12 with an ECHO handshake signed by Aether Dynamics — using your late parent\'s research key.',
-    category: 'observation', world: 'kasumi', sources: ['Your apartment terminal (story)'],
+    id: 'echo_signal', title: 'A Message With Your Name',
+    text: 'At 3:12 a.m. your phone buzzed with an ECHO message from your parent\'s old account. They\'ve been gone two years.',
+    category: 'observation', world: 'kasumi', sources: ['Your phone, at home (story)'],
   },
   kr7_firmware: {
-    id: 'kr7_firmware', title: 'Burnt Firmware Smell',
-    text: 'KR-7 enforcers run a rushed Aether Dynamics firmware build. Their neural bus is unshielded — a Volt surge in Kasumi-9 reality will hit the core directly.',
+    id: 'kr7_firmware', title: 'A Jumpy Goose',
+    text: 'The Park Warden Goose panics at sudden noises. A Spark while you\'re Awake hits it extra hard.',
     category: 'environment', world: 'kasumi', relatesTo: ['kr7_warden'],
-    sources: ['Neural Breach before fighting KR-7', 'Discarded maintenance tablet on Lantern Row', 'Mochi\'s Lucky Sniff during the KR-7 fight'],
+    sources: ['Quick Fix before fighting the goose', 'Soggy notebook on Lantern Street', 'Mochi\'s Lucky Sniff during the goose fight'],
   },
   kr7_binding: {
-    id: 'kr7_binding', title: 'ECHO Binding Schematic',
-    text: 'The schematic shows a "containment lattice" at KR-7\'s core. Something living is held inside — something that flickers when seen from the Veil. Cold, not force, loosens a binding.',
+    id: 'kr7_binding', title: 'Something Inside the Goose',
+    text: 'A note says something small and alive is stuck inside the goose. Cold, not force, sets it loose.',
     category: 'history', world: 'kasumi', relatesTo: ['kr7_warden'],
-    sources: ['Discarded maintenance tablet on Lantern Row'],
+    sources: ['Soggy notebook on Lantern Street'],
   },
   kr7_flicker: {
-    id: 'kr7_flicker', title: 'The Drone Has a Shadow',
-    text: 'When the battlefield shifted into the Veil, KR-7\'s chassis vanished — leaving a small, frightened ash-wisp in chains of light.',
+    id: 'kr7_flicker', title: 'The Goose Has a Secret',
+    text: 'In the Dream, the goose vanished. Left behind: a scared little ash-sprite in a goose costume.',
     category: 'behaviour', world: 'veil', relatesTo: ['kr7_warden'],
-    sources: ['Observe KR-7 while in Veil reality (KR-7 units keep patrolling Lantern Row until freed)'],
+    sources: ['Look at the goose while in the Dream (it keeps guarding Lantern Street until freed)'],
   },
   memorial_wall: {
     id: 'memorial_wall', title: 'Your Parent\'s Note',
-    text: 'Scratched under your parent\'s name on the memorial wall: "HOLLOW CROWN — ECHO subject 7. He is not cruel. He is forgetting. He burns each memory to stay real. If anyone speaks his name, he may stop."',
+    text: 'Under your parent\'s name: "The Hollow King isn\'t cruel. He\'s forgetting. He burns his memories to stay. Say his name and he may stop."',
     category: 'history', world: 'kasumi', relatesTo: ['hollow_king'],
-    sources: ['Memorial Wall on Lantern Row'],
+    sources: ['Memory Wall on Lantern Street'],
   },
   ash_inscription: {
-    id: 'ash_inscription', title: 'The Statue That Was Kept Warm',
-    text: '"Here stood the King who warmed his people. When the First Light failed, he began to burn what he remembered." Frost has never settled on the statue — as if the king fears stillness.',
+    id: 'ash_inscription', title: 'The Statue That Stays Warm',
+    text: '"When the fire went out, he began to burn his memories." Frost never settles on the statue, as if he fears being still.',
     category: 'environment', world: 'veil', relatesTo: ['hollow_king'],
     sources: ['Ash Statue in the Kingdom of Ash'],
   },
   king_true_name: {
     id: 'king_true_name', title: 'A Name Under the Ash',
-    text: 'Mochi dug up a scorched signet ring. Engraved inside: AUREN, WARDEN OF HEARTHS. A name the Hollow King no longer remembers.',
+    text: 'Mochi dug up a burnt ring. Inside: AUREN, KEEPER OF THE FIRE. A name the Hollow King has forgotten.',
     category: 'mochi', world: 'veil', relatesTo: ['hollow_king'],
-    sources: ['Mochi\'s Discovery in the Ashen Courtyard', 'Mochi\'s Lucky Sniff during the Hollow King fight'],
+    sources: ['Mochi\'s Sniff Hunt in the Ashy Courtyard', 'Mochi\'s Lucky Sniff during the Hollow King fight'],
   },
   king_hesitates: {
-    id: 'king_hesitates', title: 'The King Hesitated',
-    text: 'When Frost touched him in the Veil, the Hollow King stopped mid-motion and whispered "...I knew this cold once."',
+    id: 'king_hesitates', title: 'The King Stopped',
+    text: 'When he got Chilly in the Dream, the Hollow King froze and whispered, "...I knew this cold once."',
     category: 'behaviour', world: 'veil', relatesTo: ['hollow_king'],
-    sources: ['Chill the Hollow King while in Veil reality'],
+    sources: ['Make the Hollow King Chilly while in the Dream'],
   },
   wisp_guidance: {
-    id: 'wisp_guidance', title: 'The Freed Wisp Remembers',
-    text: 'The ash-wisp you freed from KR-7 circles the throne. "The King burns his memories to keep warm. Keep them still — keep them cold — and he cannot heal."',
+    id: 'wisp_guidance', title: 'The Ash-Sprite Remembers',
+    text: 'The sprite you freed from the goose says: "The King burns memories to stay warm. Keep him cold and still, and he can\'t heal."',
     category: 'conversation', world: 'veil', relatesTo: ['hollow_king'],
-    sources: ['Free the wisp inside KR-7, then find it in the Kingdom of Ash'],
+    sources: ['Free the sprite inside the goose, then find it in the Kingdom of Ash'],
   },
 };
 

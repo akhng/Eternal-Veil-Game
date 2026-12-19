@@ -4,7 +4,7 @@ import { PACKS } from './packs';
 // or point-of-interest id that offers the mini-game. All mini-games are optional, short
 // (10–25 s) and never block progress.
 
-/** ECHO DEDUCTION — connect two clues that together reveal a hidden truth. */
+/** PUT IT TOGETHER (echoDeduction) — connect two clues that together reveal a hidden truth. */
 export interface DeductionDef {
   title: string;
   question: string;
@@ -13,7 +13,7 @@ export interface DeductionDef {
   insight: string;            // what the player realises
 }
 
-/** SOCIAL GAMBIT — a tactical conversation. Read the tells, pick the approach. */
+/** TALK IT OUT (socialGambit) — a tactical conversation. Read the tells, pick the approach. */
 export interface GambitDef {
   npc: string;                // speaker id
   goal: string;

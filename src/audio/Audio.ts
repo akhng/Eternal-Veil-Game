@@ -137,13 +137,16 @@ export class Audio {
     o.stop(t + dur + 0.02);
   }
 
-  sfx(kind: 'tap' | 'card' | 'combo' | 'hit' | 'hurt' | 'switch' | 'loot' | 'legendary' | 'bark' | 'discovery' | 'victory' | 'defeat', el?: string) {
+  sfx(kind: 'tap' | 'card' | 'combo' | 'hit' | 'crit' | 'block' | 'turn' | 'hurt' | 'switch' | 'loot' | 'legendary' | 'bark' | 'discovery' | 'victory' | 'defeat', el?: string) {
     const base: Record<string, number> = { ember: 330, frost: 660, volt: 880 };
     switch (kind) {
       case 'tap': this.tone(1200, 0.05, 'sine', 0.08); break;
       case 'card': this.tone(base[el ?? ''] ?? 440, 0.18, 'triangle', 0.2, 0, 1.5); break;
       case 'combo': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.35, 'sawtooth', 0.12, i * 0.05)); break;
-      case 'hit': this.tone(140, 0.18, 'square', 0.2, 0, 0.5); break;
+      case 'hit': this.tone(160, 0.14, 'square', 0.22, 0, 0.45); this.tone(900, 0.05, 'triangle', 0.1, 0, 0.5); break;
+      case 'crit': this.tone(110, 0.3, 'square', 0.28, 0, 0.35); this.tone(1400, 0.08, 'triangle', 0.16, 0, 0.4); [660, 990].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.12, 0.06 + i * 0.06)); break;
+      case 'block': this.tone(700, 0.12, 'triangle', 0.18, 0, 0.8); this.tone(1050, 0.1, 'sine', 0.1, 0.03); break;
+      case 'turn': [587, 880].forEach((f, i) => this.tone(f, 0.16, 'sine', 0.1, i * 0.08)); break;
       case 'hurt': this.tone(90, 0.3, 'sawtooth', 0.25, 0, 0.6); break;
       case 'switch': this.tone(200, 0.6, 'sine', 0.25, 0, 6); this.tone(1600, 0.6, 'sine', 0.1, 0.05, 0.2); break;
       case 'loot': [660, 880, 1320].forEach((f, i) => this.tone(f, 0.2, 'triangle', 0.15, i * 0.07)); break;

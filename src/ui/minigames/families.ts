@@ -21,8 +21,8 @@ function shell(root: HTMLElement, title: string, sub: string, onSkip: () => void
 }
 
 const GENERIC_DEDUCTION: DeductionDef = {
-  title: 'Echo Deduction', question: 'Which two clues belong together?',
-  clues: ['A scorched heat-sink', 'A cold-glass pillar', 'Ash that never settles', 'Frost on the statue'], answer: [0, 2],
+  title: 'Put It Together', question: 'Which two clues belong together?',
+  clues: ['A burnt saucepan', 'A cold glass of water', 'Ash that never settles', 'Frost on the statue'], answer: [0, 2],
   insight: 'Heat leaves traces: where there is ash, something burned.',
 };
 
@@ -30,9 +30,9 @@ export function echoDeduction(root: HTMLElement, key: string): Result {
   const d = DEDUCTIONS[key] ?? GENERIC_DEDUCTION;
   return new Promise((resolve) => {
     const picked: number[] = [];
-    const status = h('div.muted', {}, 'Tap two clues that, together, explain the truth.');
+    const status = h('div.muted', {}, 'Tap the two clues that go together.');
     const btns = d.clues.map((c, i) => h('button.entry', { 'data-clue': i, style: { width: '100%', textAlign: 'left' }, onclick: () => pick(i) }, `◇ ${c}`));
-    const bg = shell(root, 'ECHO DEDUCTION', d.question, () => done(null), h('div', {}, ...btns), status);
+    const bg = shell(root, 'PUT IT TOGETHER', d.question, () => done(null), h('div', {}, ...btns), status);
     exposeTestHook('__deductionAnswer', d.answer);
     function pick(i: number) {
       if (picked.includes(i) || picked.length >= 2) return;
@@ -40,7 +40,7 @@ export function echoDeduction(root: HTMLElement, key: string): Result {
       btns[i].style.borderColor = 'var(--cyan)';
       if (picked.length === 2) {
         const ok = checkDeduction(d, picked[0], picked[1]);
-        status.textContent = ok ? `✓ ${d.insight}` : 'Those don\'t quite connect. The memory slips away — for now.';
+        status.textContent = ok ? `✓ ${d.insight}` : 'Those don\'t quite fit. Maybe next time.';
         setTimeout(() => done(ok), ok ? 1400 : 1000);
       }
     }
@@ -77,11 +77,11 @@ export function resonanceAlign(root: HTMLElement, seed = Date.now()): Result {
     target.setAttribute('d', 'M100 2 L120 2 L110 16 Z');
     target.setAttribute('fill', '#7ff3ff');
     svg.append(target);
-    const status = h('div.muted', {}, 'Tap when the glowing notch reaches the top marker.');
-    const tapBtn = h('button.btn.primary', { 'data-testid': 'align-tap', style: { width: '100%', marginTop: '8px' }, onclick: () => tap() }, 'Align ring 1');
+    const status = h('div.muted', {}, 'Tap when the glowing notch reaches the top.');
+    const tapBtn = h('button.btn.primary', { 'data-testid': 'align-tap', style: { width: '100%', marginTop: '8px' }, onclick: () => tap() }, 'Line up ring 1');
     const wrap = h('div', { style: { display: 'flex', justifyContent: 'center' } });
     wrap.append(svg);
-    const bg = shell(root, 'RESONANCE ALIGN', 'Align three frequencies.', () => done(null), wrap, status, tapBtn);
+    const bg = shell(root, 'LINE IT UP', 'Line up all three rings.', () => done(null), wrap, status, tapBtn);
     const angleOf = (i: number) => ringAngle((performance.now() - t0) / 1000, rings[i].speed, rings[i].phase);
     exposeTestHook('__alignAngle', () => angleOf(idx));
     const frame = () => {
@@ -96,11 +96,11 @@ export function resonanceAlign(root: HTMLElement, seed = Date.now()): Result {
         (marks[idx].children[1] as SVGCircleElement).setAttribute('fill', '#7ff3ff');
         marks[idx].setAttribute('transform', 'rotate(0 110 110)');
         idx++;
-        if (idx >= rings.length) { status.textContent = '✓ Resonance aligned.'; setTimeout(() => done(true), 700); return; }
-        tapBtn.textContent = `Align ring ${idx + 1}`;
+        if (idx >= rings.length) { status.textContent = '✓ All lined up!'; setTimeout(() => done(true), 700); return; }
+        tapBtn.textContent = `Line up ring ${idx + 1}`;
       } else {
         misses++;
-        status.textContent = misses >= 3 ? 'The frequencies scatter.' : `Off by a little. ${3 - misses} tries left.`;
+        status.textContent = misses >= 3 ? 'The rings spin away.' : `Off by a little. ${3 - misses} tries left.`;
         if (misses >= 3) setTimeout(() => done(false), 700);
       }
     }
@@ -121,12 +121,12 @@ export function shadowPursuit(root: HTMLElement, seed = Date.now()): Result {
         const it = st.target[0] === x && st.target[1] === y && st.visible;
         grid.append(h('div', { style: { width: '40px', height: '40px', borderRadius: '8px', display: 'grid', placeItems: 'center', fontSize: '20px', background: lit ? '#5a4a1a' : '#1a1630', border: '1px solid #2a2550' } }, me ? '🐶' : it ? '👁' : lit ? '☀' : ''));
       }
-      status.textContent = st.outcome === 'caught' ? '✓ Cornered it!' : st.outcome === 'spotted' ? 'A watcher\'s light caught you.' : st.outcome === 'lost' ? 'It slipped away.' : `${st.movesLeft} moves left. ${st.visible ? 'You can see it.' : 'It\'s hidden — Mochi follows the scent.'} Avoid the light.`;
+      status.textContent = st.outcome === 'caught' ? '✓ Cornered it!' : st.outcome === 'spotted' ? 'Someone spotted you!' : st.outcome === 'lost' ? 'It slipped away.' : `${st.movesLeft} moves left. ${st.visible ? 'You can see it.' : 'It\'s hidden — Mochi follows the scent.'} Avoid the light.`;
     };
     const pad = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 64px)', gap: '6px', justifyContent: 'center' } },
       h('span'), h('button.btn', { 'data-dir': 'up', onclick: () => mv('up') }, '▲'), h('span'),
       h('button.btn', { 'data-dir': 'left', onclick: () => mv('left') }, '◀'), h('button.btn', { 'data-dir': 'down', onclick: () => mv('down') }, '▼'), h('button.btn', { 'data-dir': 'right', onclick: () => mv('right') }, '▶'));
-    const bg = shell(root, 'SHADOW PURSUIT', 'Track it with Mochi. Get next to it.', () => done(null), grid, status, pad);
+    const bg = shell(root, 'FOLLOW THE TRAIL', 'Follow it with Mochi. Get right next to it.', () => done(null), grid, status, pad);
     exposeTestHook('__pursuit', st);
     draw();
     function mv(d: Dir) {
@@ -159,12 +159,12 @@ export function socialGambit(root: HTMLElement, key: string): Result {
       }
       const r = g.rounds[st.round];
       body.append(
-        h('div.muted', {}, `Openness ${st.openness}/${gambitTarget(g)} · Patience ${Math.max(0, st.patience)}`),
+        h('div.muted', {}, `Trust ${st.openness}/${gambitTarget(g)} · Patience ${Math.max(0, st.patience)}`),
         h('div.entry', {}, h('b', { style: { color: sp.color } }, sp.name), r.line),
-        h('div.muted', { style: { fontStyle: 'italic' } }, `Tell: ${r.tell}`),
+        h('div.muted', { style: { fontStyle: 'italic' } }, `You notice: ${r.tell}`),
         ...r.options.map((o, i) => h('button.entry', { 'data-option': i, style: { width: '100%', textAlign: 'left' }, onclick: () => { gambitChoose(g, st, i); draw(); } }, `${o.approach === 'empathy' ? '♡' : o.approach === 'pressure' ? '⚑' : '✧'} ${o.text}`)));
     };
-    const bg = shell(root, 'SOCIAL GAMBIT', g.goal, () => done(null), body);
+    const bg = shell(root, 'TALK IT OUT', g.goal, () => done(null), body);
     exposeTestHook('__gambit', g);
     draw();
     function done(r: boolean | null) { bg.remove(); resolve(r); }

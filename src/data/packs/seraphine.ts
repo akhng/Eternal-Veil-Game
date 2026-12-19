@@ -1,7 +1,7 @@
 import type { ContentPack } from './types';
 
 // =====================================================================================
-// SERAPHINE — Fallen Oathkeeper. A Veil sidekick from the Kingdom of Ash.
+// SERAPHINE — Fallen Oathkeeper. A Dream friend from the Kingdom of Ash.
 // She swore an oath to protect the Hollow King's people, then watched him forget them one by
 // one, and stayed kneeling at his door because an oath is an oath. Her arc is about learning
 // that an oath to people outlives an oath to a crown. Her Lantern moments include the
@@ -23,33 +23,33 @@ export const SERAPHINE_PACK: ContentPack = {
     seraphine_meet: {
       id: 'seraphine_meet', cinematic: true, title: 'The Kneeling Knight',
       lines: [
-        { speaker: 'narrator', text: 'A knight in white-gold kneels in the ash, a broken halo-blade across her knees. Ash has settled on her shoulders like snow. She has not moved in a long time.' },
-        { speaker: 'seraphine', text: 'If you have come for the King, I will not stop you. I swore to guard his people. He forgot them. There is no one left to guard.' },
-        { speaker: 'seraphine', text: 'And yet I am still here. An oath is an oath. Even a broken one.' },
-        { speaker: 'mochi', text: 'She smells like a candle someone forgot to blow out. Still burning. Just... small.', mood: 'sad' },
+        { speaker: 'narrator', text: 'A knight kneels in the ash, a broken sword on her knees. Ash sits on her shoulders like snow.' },
+        { speaker: 'seraphine', text: 'Going to the King? I won\'t stop you. I swore to guard his people. He forgot them all.' },
+        { speaker: 'seraphine', text: 'And yet I\'m still here. A promise is a promise. Even a broken one.' },
+        { speaker: 'mochi', text: 'She smells like a candle nobody blew out. Still burning. Just... small.', mood: 'sad' },
       ],
       effects: [{ type: 'flag', key: 'met_seraphine', value: true }, { type: 'relationship', character: 'seraphine', deltas: { understanding: 1 }, memory: 'She was still kneeling, long after her oath had nothing left to guard.' }, { type: 'quest', id: 'q_seraphine', step: 'met' }],
     },
     seraphine_again: {
       id: 'seraphine_again',
-      lines: [{ speaker: 'seraphine', text: 'Go, if you are going. Whatever is on that throne, it is not the man I swore to.' }],
+      lines: [{ speaker: 'seraphine', text: 'Go, if you\'re going. Whatever sits on that throne, it isn\'t the man I swore to.' }],
     },
     seraphine_joins: {
       id: 'seraphine_joins', cinematic: true, title: 'An Oath to People',
       lines: [
-        { speaker: 'seraphine', text: 'I saw the light go up from the throne. You did not destroy him. You let him remember.' },
-        { speaker: 'seraphine', text: 'I swore to protect his people. His people are gone — but yours are not. That city, those forgotten faces. The dog.' },
+        { speaker: 'seraphine', text: 'I saw the light rise from the throne. You didn\'t hurt him. You helped him remember.' },
+        { speaker: 'seraphine', text: 'His people are gone. Yours aren\'t. Your town, its forgotten faces. The dog.' },
         { speaker: 'mochi', text: 'I accept your protection. I\'m very important.', mood: 'smug' },
-        { speaker: 'seraphine', text: 'I will walk with you, Rememberer. Not because you command it. Because you did the thing I could not.' },
+        { speaker: 'seraphine', text: 'I\'ll walk with you. Not because you order it. Because you did what I couldn\'t.' },
       ],
       effects: [{ type: 'flag', key: 'seraphine_joined', value: true }, { type: 'recruit', character: 'seraphine' }, { type: 'relationship', character: 'seraphine', deltas: { trust: 4, understanding: 2 }, memory: 'You set her king free, and she swore herself to your people.' }, { type: 'quest', id: 'q_seraphine', step: 'joined' }],
     },
     seraphine_joins_cold: {
       id: 'seraphine_joins_cold', cinematic: true, title: 'A Knight Without a King',
       lines: [
-        { speaker: 'seraphine', text: 'It is over, then. You ended him.' },
-        { speaker: 'seraphine', text: 'Perhaps that was a mercy. Perhaps it was not. I cannot tell any more, and I am tired of kneeling in ash to find out.' },
-        { speaker: 'seraphine', text: 'I will come with you. Not as your friend — not yet. As a witness. I want to see what you do with the next one.' },
+        { speaker: 'seraphine', text: 'So it\'s over. You beat him.' },
+        { speaker: 'seraphine', text: 'Maybe that was kind. Maybe not. I\'m too tired of kneeling in ash to know.' },
+        { speaker: 'seraphine', text: 'I\'ll come. Not as your friend. Not yet. I want to see what you do next.' },
         { speaker: 'mochi', text: 'She\'ll come round. Everyone does. It\'s the ears.', mood: 'wise' },
       ],
       effects: [{ type: 'flag', key: 'seraphine_joined', value: true }, { type: 'recruit', character: 'seraphine' }, { type: 'relationship', character: 'seraphine', deltas: { trust: 1, understanding: 1 }, memory: 'She came with you as a witness, not a friend. Not yet.' }, { type: 'quest', id: 'q_seraphine', step: 'joined' }],
@@ -57,10 +57,10 @@ export const SERAPHINE_PACK: ContentPack = {
     seraphine_new_oath: {
       id: 'seraphine_new_oath', cinematic: true, title: 'The Oath Stone',
       lines: [
-        { speaker: 'narrator', text: 'The stone where the Oathkeepers of Ash were sworn in. Every name on it has been scratched out by the King\'s forgetting — except one.' },
-        { speaker: 'seraphine', text: 'Seraphine of the Last Watch. I swore here to guard a crown.' },
-        { speaker: 'seraphine', text: 'I swear again. Not to a crown. To the people who keep forgetting — and to the ones who keep remembering them. To you. To the dog.' },
-        { speaker: 'narrator', text: 'Her broken halo-blade flares. It is still broken. It burns brighter than it ever did whole.' },
+        { speaker: 'narrator', text: 'The stone where the knights made their promises. The King\'s forgetting scratched out every name but one.' },
+        { speaker: 'seraphine', text: 'Seraphine of the Last Watch. Here I swore to guard a crown.' },
+        { speaker: 'seraphine', text: 'I swear again. Not to a crown. To people who forget, and those who remember them. To you. The dog.' },
+        { speaker: 'narrator', text: 'Her broken sword glows. Still broken. Brighter than it ever was whole.' },
       ],
       effects: [
         { type: 'flag', key: 'seraphine_oath_renewed', value: true },
@@ -79,45 +79,45 @@ export const SERAPHINE_PACK: ContentPack = {
   },
   characters: {
     seraphine: {
-      id: 'seraphine', name: 'Seraphine', world: 'veil', role: 'Fallen Oathkeeper', color: '#e9e4ff',
-      silhouette: 'Broken halo-blade on her back, one gauntlet of white gold', romanceOpen: true,
+      id: 'seraphine', name: 'Seraphine', world: 'veil', role: 'Knight Without a King', color: '#e9e4ff',
+      silhouette: 'A broken sword on her back, one white-gold glove', romanceOpen: true,
       weights: { trust: 1.5, attachment: 0.8, understanding: 1, compatibility: 0.7 }, stageThresholds: [1, 8, 18, 30, 46],
-      boundaries: 'Oaths first. Will not trust someone who lies to her once. Slow to warm; can remain a sworn friend forever.', inSlice: true,
-      bio: 'The last Oathkeeper of the Kingdom of Ash. She knelt at the Hollow King\'s door for a century after he forgot the people she swore to protect. Stern with the reckless, tender with the small.',
+      boundaries: 'Promises first. Lie to her once and she stops trusting you. Slow to warm; happy to stay a loyal friend.', inSlice: true,
+      bio: 'The last knight of the Kingdom of Ash. She knelt at the Hollow King\'s door for a hundred years after he forgot his people. Stern with show-offs, gentle with little ones.',
       combat: {
-        title: 'Oathkeeper', element: 'radiance', model: 'npc:seraphine',
-        passive: { text: 'Sworn shield: +6 max HP and +1 Radiance power.', stats: { maxHp: 6, power: { radiance: 1 } } },
-        ability: { name: 'Halo Ward', text: 'Gain 12 Block.', cooldown: 3, line: 'Behind me. That is not a request.', effects: [{ kind: 'block', amount: 12 }] },
-        combo: { element: 'radiance', name: 'Verdict of the Broken Halo', text: 'After a Radiance card: 14 damage and Exposed (1).', effects: [{ kind: 'damage', amount: 14 }, { kind: 'status', status: 'exposed', stacks: 1, target: 'enemy' }] },
-        bond: { stage: 'trust', text: 'Trust: Halo Ward also strips the enemy\'s Block.', effects: [{ kind: 'stripBlock' }] },
+        title: 'Knight', element: 'radiance', model: 'npc:seraphine',
+        passive: { text: 'Loyal shield: +6 max HP, +1 ☀️ power.', stats: { maxHp: 6, power: { radiance: 1 } } },
+        ability: { name: 'Stand Behind Me', text: 'Gain 12 Block.', cooldown: 3, line: 'Behind me. That isn\'t a request.', effects: [{ kind: 'block', amount: 12 }] },
+        combo: { element: 'radiance', name: 'Broken Sword Strike', text: 'After a ☀️ card: 14 damage. Off guard 1.', effects: [{ kind: 'damage', amount: 14 }, { kind: 'status', status: 'exposed', stacks: 1, target: 'enemy' }] },
+        bond: { stage: 'trust', text: 'Trust: Stand Behind Me also removes enemy Block.', effects: [{ kind: 'stripBlock' }] },
         cards: ['oathkeepers_guard'],
       },
     },
   },
   cards: {
     oathkeepers_guard: {
-      id: 'oathkeepers_guard', name: 'Oathkeeper\'s Guard', element: 'radiance', discipline: 'spirit', cost: 1, rarity: 'rare', companion: 'seraphine',
-      origin: 'Seraphine\'s first watch', memory: 'A knight at a door, through a hundred winters.', personality: 'Unyielding. Quietly kind.',
+      id: 'oathkeepers_guard', name: 'Keep Watch', element: 'radiance', discipline: 'spirit', cost: 1, rarity: 'rare', companion: 'seraphine',
+      origin: 'Seraphine\'s first night on guard', memory: 'A knight at a door, through a hundred winters.', personality: 'Stubborn. Quietly kind.',
       faces: {
         kasumi: { text: 'Gain 9 Block.', effects: [{ kind: 'block', amount: 9 }] },
-        veil: { text: 'Gain 6 Block. Deal 6 Radiance damage.', effects: [{ kind: 'block', amount: 6 }, { kind: 'damage', amount: 6, element: 'radiance' }] },
+        veil: { text: 'Gain 6 Block. Deal 6 ☀️.', effects: [{ kind: 'block', amount: 6 }, { kind: 'damage', amount: 6, element: 'radiance' }] },
       },
     },
     broken_halo: {
-      id: 'broken_halo', name: 'Broken Halo', element: 'radiance', discipline: 'spirit', cost: 2, rarity: 'epic', companion: 'seraphine',
-      origin: 'An oath renewed at the Oath Stone', memory: 'Still broken. Brighter than it was whole.', personality: 'Fierce devotion.',
+      id: 'broken_halo', name: 'Broken Sword', element: 'radiance', discipline: 'spirit', cost: 2, rarity: 'epic', companion: 'seraphine',
+      origin: 'A promise made again at the Oath Stone', memory: 'Still broken. Brighter than it was whole.', personality: 'Fiercely loyal.',
       faces: {
-        kasumi: { text: 'Gain 10 Block. Deal 8 Radiance damage.', effects: [{ kind: 'block', amount: 10 }, { kind: 'damage', amount: 8, element: 'radiance' }] },
-        veil: { text: 'Deal 14 Radiance damage. Exposed (1).', effects: [{ kind: 'damage', amount: 14, element: 'radiance' }, { kind: 'status', status: 'exposed', stacks: 1, target: 'enemy' }] },
+        kasumi: { text: 'Gain 10 Block. Deal 8 ☀️.', effects: [{ kind: 'block', amount: 10 }, { kind: 'damage', amount: 8, element: 'radiance' }] },
+        veil: { text: 'Deal 14 ☀️. Off guard 1.', effects: [{ kind: 'damage', amount: 14, element: 'radiance' }, { kind: 'status', status: 'exposed', stacks: 1, target: 'enemy' }] },
       },
     },
   },
   quests: [
-    { id: 'q_seraphine', title: 'The Broken Oath', kind: 'personal', character: 'seraphine', available: { flag: 'met_seraphine' },
+    { id: 'q_seraphine', title: 'The Broken Promise', kind: 'personal', character: 'seraphine', available: { flag: 'met_seraphine' },
       steps: [
-        { id: 'king', text: 'Face the Hollow King (Seraphine will not stop you)', done: { any: [{ flag: 'hollow_king_defeated' }, { flag: 'hollow_king_remembered' }] } },
+        { id: 'king', text: 'Face the Hollow King (Seraphine won\'t stop you)', done: { any: [{ flag: 'hollow_king_defeated' }, { flag: 'hollow_king_remembered' }] } },
         { id: 'joined', text: 'Return to the kneeling knight', done: { flag: 'seraphine_joined' } },
-        { id: 'campfire', text: 'Spend a quiet night on the Lantern rooftop with Seraphine (when she trusts you)', done: { flag: 'seraphine_campfire' } },
+        { id: 'campfire', text: 'Spend a quiet night on the Lantern\'s roof with Seraphine (once she trusts you)', done: { flag: 'seraphine_campfire' } },
         { id: 'oath', text: 'Go with Seraphine to the Oath Stone in the Kingdom of Ash', done: { flag: 'seraphine_oath_renewed' } },
       ] },
   ],
@@ -125,22 +125,22 @@ export const SERAPHINE_PACK: ContentPack = {
     {
       id: 'lt_seraphine_campfire', room: 'rooftop', requires: { all: [{ recruited: 'seraphine' }, { stage: { character: 'seraphine', atLeast: 'trust' } }] },
       lines: [
-        { speaker: 'narrator', text: 'Seraphine sits by the oil-drum fire on the rooftop, polishing a blade that will never be whole again.' },
-        { speaker: 'seraphine', text: 'The last thing my King said to me, before he forgot my name, was "Stay here, Sera. Keep them warm until I come back."' },
-        { speaker: 'seraphine', text: 'He never came back. I stayed. I kept the door warm for a hundred years and forgot that the door was never the point.' },
-        { speaker: 'mochi', text: '(lies down against her boot, very deliberately, to keep it warm)', mood: 'sad' },
-        { speaker: 'seraphine', text: '...Thank you. Both of you. I have not said that aloud in a very long time.' },
+        { speaker: 'narrator', text: 'Seraphine sits by the little rooftop fire, polishing a sword that will never be whole.' },
+        { speaker: 'seraphine', text: 'My King\'s last words to me: "Stay here, Sera. Keep them warm until I come back."' },
+        { speaker: 'seraphine', text: 'He never came. I kept the door warm for a hundred years. I forgot the door was never the point.' },
+        { speaker: 'mochi', text: '(lies down against her boot, very on purpose, to keep it warm)', mood: 'sad' },
+        { speaker: 'seraphine', text: '...Thank you. Both of you. I haven\'t said that in a long time.' },
       ],
       effects: [{ type: 'flag', key: 'seraphine_campfire', value: true }, { type: 'quest', id: 'q_seraphine', step: 'campfire' }, { type: 'relationship', character: 'seraphine', deltas: { trust: 2, attachment: 2 }, memory: 'She told you her King\'s last words, by the rooftop fire.' }],
     },
     {
       id: 'lt_knight_and_king', room: 'training', requires: { all: [{ recruited: 'seraphine' }, { recruited: 'gentleman' }, { flag: 'hollow_king_remembered' }] },
       lines: [
-        { speaker: 'narrator', text: 'Seraphine and the Gentleman are sparring — her broken blade against his cane. He parries a strike he should not know how to parry.' },
-        { speaker: 'seraphine', text: 'Where did you learn that guard?' },
-        { speaker: 'gentleman', text: 'I... don\'t know. My hands know it. They say: "Sera, you always overreach on the third cut."' },
-        { speaker: 'narrator', text: 'Seraphine lowers her blade. For a long moment, no one breathes.' },
-        { speaker: 'seraphine', text: 'You came back. You don\'t remember me — and you came back.' },
+        { speaker: 'narrator', text: 'Seraphine and the Gentleman are practising, sword against walking stick. He blocks a move he shouldn\'t know.' },
+        { speaker: 'seraphine', text: 'Where did you learn that?' },
+        { speaker: 'gentleman', text: 'I don\'t know. My hands know. They say: "Sera, you always reach too far on the third swing."' },
+        { speaker: 'narrator', text: 'Seraphine lowers her sword. Nobody breathes.' },
+        { speaker: 'seraphine', text: 'You came back. You don\'t remember me, and you came back.' },
         { speaker: 'gentleman', text: 'Then I owe you a hundred years of coffee. I\'ll start now.' },
       ],
       effects: [
@@ -152,13 +152,13 @@ export const SERAPHINE_PACK: ContentPack = {
     {
       id: 'lt_seraphine_vigil', room: 'rooftop', requires: { all: [{ recruited: 'seraphine' }, { stage: { character: 'seraphine', atLeast: 'unspoken' } }] },
       lines: [
-        { speaker: 'narrator', text: 'You come up to the roof at 3 a.m. and find Seraphine standing watch over the stairwell. Over your door.' },
-        { speaker: 'seraphine', text: 'Habit. A knight watches a door. I have chosen a new one.' },
-        { speaker: 'seraphine', text: 'Do not misunderstand. I am not kneeling. I will never kneel at a door again. I am simply... standing near this one. For as long as you will let me.' },
+        { speaker: 'narrator', text: 'At 3 a.m. you find Seraphine on the roof, keeping watch over the stairs. Over your door.' },
+        { speaker: 'seraphine', text: 'Habit. A knight watches a door. I\'ve picked a new one.' },
+        { speaker: 'seraphine', text: 'I\'m not kneeling. Never again. I\'m just... standing near this one. For as long as you\'ll let me.' },
       ],
       choices: [
-        { label: 'Stand the watch with her, shoulder to shoulder, until dawn.', effects: [{ type: 'romance', character: 'seraphine' }, { type: 'relationship', character: 'seraphine', deltas: { attachment: 2 }, memory: 'You stood her watch beside her until dawn.' }] },
-        { label: 'Tell her she has earned a night off, and take the watch yourself.', effects: [{ type: 'relationship', character: 'seraphine', deltas: { trust: 2, understanding: 1 }, memory: 'You took her watch so she could rest.' }] },
+        { label: 'Keep watch with her, side by side, until dawn.', effects: [{ type: 'romance', character: 'seraphine' }, { type: 'relationship', character: 'seraphine', deltas: { attachment: 2 }, memory: 'You stood her watch beside her until dawn.' }] },
+        { label: 'Tell her she\'s earned a night off. Take the watch yourself.', effects: [{ type: 'relationship', character: 'seraphine', deltas: { trust: 2, understanding: 1 }, memory: 'You took her watch so she could rest.' }] },
       ],
     },
   ],

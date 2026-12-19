@@ -19,7 +19,7 @@ export interface CompanionCombatDef {
   model: string;                       // render model key for battle
 }
 
-// Character registry: Kasumi-9 companions, Reawakened identities and Veil sidekicks.
+// Character registry: Kasumi companions, woken-up bosses and Dream friends.
 // Relationship dimensions are hidden narrative variables; each character weights
 // them differently and has their own boundaries.
 export interface CharacterDef {
@@ -47,39 +47,39 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     boundaries: 'Family only — never romantic. Never leaves. Never dies.', inSlice: true,
   },
   gentleman: {
-    id: 'gentleman', name: 'The Gentleman', world: 'kasumi', role: 'Reawakened Hollow King. Café owner on Lantern Row.', color: '#d8a24a',
-    silhouette: 'Tall, long charcoal coat, ember-gold cravat, a scar like a crown line across the brow', romanceOpen: true,
+    id: 'gentleman', name: 'The Gentleman', world: 'kasumi', role: 'Was the Hollow King. Now runs a café on Lantern Street.', color: '#d8a24a',
+    silhouette: 'Tall, long grey coat, gold scarf, a faint scar like a crown across his brow', romanceOpen: true,
     weights: { trust: 1.2, attachment: 0.8, understanding: 1.4, compatibility: 0.6 }, stageThresholds: [1, 10, 22, 36, 52],
-    boundaries: 'Will not be rushed. Values being understood over being admired. Can remain a devoted friend.', inSlice: true,
-    bio: 'Once Auren, Warden of Hearths. Now he keeps a café warm on Lantern Row and does not know why the window seat matters.',
+    boundaries: 'Won\'t be rushed. Would rather be understood than admired. Happy to stay a close friend.', inSlice: true,
+    bio: 'Once Auren, Keeper of the Fire. Now he keeps a café warm on Lantern Street, and saves the window seat without knowing why.',
     combat: {
-      title: 'Hearthwarden', element: 'ember', model: 'gentleman',
-      passive: { text: 'A fire that does not consume: +1 Ember power and +4 max HP.', stats: { power: { ember: 1 }, maxHp: 4 } },
-      ability: { name: 'Hearthkeeper\'s Pour', text: 'Gain 8 Block and apply 2 Burn.', cooldown: 3, line: 'Something warm. You look like you need it.',
+      title: 'Fire Keeper', element: 'ember', model: 'gentleman',
+      passive: { text: 'A fire that warms, not burns: +1 Warmth power and +4 max HP.', stats: { power: { ember: 1 }, maxHp: 4 } },
+      ability: { name: 'A Fresh Pour', text: 'Gain 8 Block and give Heated 2.', cooldown: 3, line: 'Something warm. You look like you need it.',
         effects: [{ kind: 'block', amount: 8 }, { kind: 'status', status: 'burn', stacks: 2, target: 'enemy' }] },
-      combo: { element: 'ember', name: 'Crown of Hearths', text: 'After an Ember card: +10 Ember damage that ignores the Veil\'s ash-absorption.',
+      combo: { element: 'ember', name: 'Crown of the Fire', text: 'After a Warmth card: +10 Warmth damage, even where ash soaks up fire.',
         effects: [{ kind: 'damage', amount: 10 }] },
       bond: { stage: 'trust', text: 'Trust: the Pour also heals you for 5.', effects: [{ kind: 'heal', amount: 5 }] },
       cards: ['hearth_and_home'],
     },
   },
   seraphine: {
-    id: 'seraphine', name: 'Seraphine', world: 'veil', role: 'Fallen Oathkeeper', color: '#e9e4ff',
-    silhouette: 'Broken halo-blade on her back, one gauntlet of white gold', romanceOpen: true,
+    id: 'seraphine', name: 'Seraphine', world: 'veil', role: 'A knight who broke her promise', color: '#e9e4ff',
+    silhouette: 'A broken sword on her back, one white-gold glove', romanceOpen: true,
     weights: { trust: 1.5, attachment: 0.8, understanding: 1, compatibility: 0.7 }, stageThresholds: [1, 12, 25, 40, 58],
-    boundaries: 'Oaths first. Will not trust someone who lies to her once.', inSlice: false,
+    boundaries: 'Promises first. Won\'t trust anyone who lies to her, even once.', inSlice: false,
   },
   elara: {
-    id: 'elara', name: 'Elara', world: 'veil', role: 'Last Wildspeaker', color: '#6fe39a',
-    silhouette: 'Antler-crown of living branches, barefoot, pockets full of seeds', romanceOpen: true,
+    id: 'elara', name: 'Elara', world: 'veil', role: 'The last one who talks to the woods', color: '#6fe39a',
+    silhouette: 'A crown of living branches, bare feet, pockets full of seeds', romanceOpen: true,
     weights: { trust: 0.9, attachment: 1.3, understanding: 1, compatibility: 0.8 }, stageThresholds: [1, 8, 20, 34, 50],
-    boundaries: 'Fascinated by Kasumi-9; dislikes being treated as exotic.', inSlice: false,
+    boundaries: 'Loves the town of Kasumi; hates being treated like a curiosity.', inSlice: false,
   },
   kael: {
-    id: 'kael', name: 'Kael', world: 'veil', role: 'Nameless Wanderer', color: '#9aa7b8',
-    silhouette: 'Patchwork cloak, blindfold he never explains', romanceOpen: false,
+    id: 'kael', name: 'Kael', world: 'veil', role: 'A wanderer with no name', color: '#9aa7b8',
+    silhouette: 'Patchwork cloak, a blindfold he never explains', romanceOpen: false,
     weights: { trust: 1, attachment: 0.6, understanding: 1.6, compatibility: 0.8 }, stageThresholds: [1, 10, 24, 40, 60],
-    boundaries: 'A friendship-only arc: family loyalty, never romance.', inSlice: false,
+    boundaries: 'Friends only: loyal like family, never romance.', inSlice: false,
   },
 };
 

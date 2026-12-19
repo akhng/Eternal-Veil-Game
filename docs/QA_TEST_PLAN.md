@@ -2,57 +2,63 @@
 
 ## How to run
 ```bash
-npm test            # Vitest (53 tests): rules, systems, full loop (headless), balance simulations
+npm test            # Vitest (121 tests in 18 files): rules, systems, full loop (headless), balance, plain words
 npm run build       # type-check + production build
 npm run preview &   # serve dist on :4173
 npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with real taps
 ```
 
-## Automated coverage (106 unit/system tests + 1 e2e playthrough)
+## Automated coverage (121 unit/system tests in 18 files + 1 e2e playthrough)
 | Area | Tests | File |
 |---|---|---|
-| Reality Weaving: card faces differ by reality, switching cost, reality traits, absorption | 3 | tests/combat.test.ts |
-| Combos: registry lookup, order independence, reality-specific stacking, Codex recording, chain consumption | 2 | tests/combat.test.ts |
-| Enemy AI: charging → follow-up, interrupts, behaviour stagger, phase transition, regen, Preserve | 4 | tests/combat.test.ts |
-| Victory, resonance limits, origin action existence | 3 | tests/combat.test.ts |
-| Fourfold Matrix: surface confirm, primary hidden without evidence, primary with evidence, origin full sequence + resolution, beatable without hidden layers, profile completeness | 6 | tests/weakness.test.ts |
-| Mochi: Loyal Guardian once per battle, no HP and stays after defeat, never romanceable, Lucky Sniff clue and preview, Reality Paws, gauge enforcement, locked ability | 6 | tests/mochi.test.ts |
-| Loot: determinism, guaranteed materials, boss signature drops, no duplicate uniques, resolution reward, plain-language comparison | 5 | tests/loot_forge.test.ts |
-| Forge: protection rules in all 3 modes, adaptive upgrades, collector keeps rare materials, discovery crafts first | 6 | tests/loot_forge.test.ts |
-| Save: round trip, corrupt-primary recovery, migration v1→v3, interrupted battle resumes | 4 | tests/save.test.ts |
-| Progression: reality-specific evolution, archetypes, levels; relationships: stages without romance, friendship-only cap | 5 | tests/progression.test.ts |
-| **Full loop headless**: explore → evidence → mini-game → battle → loot → story → Veil → cross-world change → boss resolution → Reawakening → persistence | 1 | tests/loop.test.ts |
-| Skipping mini-games and ignoring clues never blocks progress; a defeated boss can be re-challenged | 2 | tests/loop.test.ts |
+| Daydream/Wake up (`switchReality`): card sides differ, switching costs Energy and changes enemy traits, Warmth healing the Hollow King in the Dream | 3 | tests/combat.test.ts |
+| Combos: registry lookup, order independence, side-specific stacking, Combo Book recording | 2 | tests/combat.test.ts |
+| Enemy AI: winding up → follow-up, stopping moves, Timing weakness makes it Dizzy, phase change, healing, Pause | 4 | tests/combat.test.ts |
+| Victory, Energy limits, no Breakthrough without its Clues | 3 | tests/combat.test.ts |
+| Four weaknesses: Obvious confirm, Secret hidden without a Clue, Secret with a Clue, full Breakthrough + make peace, beatable without hidden weak spots, profile completeness | 6 | tests/weakness.test.ts |
+| Mochi: Loyal Guardian once per battle, no HP and stays after defeat, never romanceable, Lucky Sniff Clue and preview, Reality Paws, gauge, locked ability | 6 | tests/mochi.test.ts |
+| Finds: determinism, guaranteed materials, boss keepsake drops, no duplicate one-of-a-kinds, make-peace reward, plain-language comparison | 5 | tests/loot_forge.test.ts |
+| Fix-It Bench: protection rules in all 3 modes, upgrades, "Save rare bits" keeps rare materials, "Try new recipes" makes recipes first | 6 | tests/loot_forge.test.ts |
+| Save: round trip, corrupt-primary recovery, migrations, interrupted battle resumes | 4 | tests/save.test.ts |
+| Progression: side-specific evolution, personality types, levels; relationships: stages without romance, friendship-only cap | 5 | tests/progression.test.ts |
+| **Full loop headless**: explore → Clue → mini-game → battle → Finds → story → Dream → the other world changes → make peace with the boss → waking up → persistence | 1 | tests/loop.test.ts |
+| Skipping mini-games and ignoring Clues never blocks progress; a beaten boss can be challenged again | 2 | tests/loop.test.ts |
 | Balance: informed vs uninformed vs naive over 20 seeds | 1 | tests/loop.test.ts |
-| QA regressions: Behaviour layer confirmable on the King, Guardian block persists, phases never regress, KR-7 re-engageable until freed, finished-battle resume | 5 | tests/qa_regressions.test.ts |
-| Phase 2: elements, companion combat, adaptive AI, living treasures, Living Forest balance | 16 | tests/phase2.test.ts |
-| Content integrity: every reference in every pack, four layers on every enemy, every evidence has a source, puzzles solvable, quests well formed | 6 | tests/content.test.ts |
-| Realms: balance (informed/uninformed, 10 seeds) + headless walk per realm | 2–3 each | tests/realm_*.test.ts |
-| Phase 4: Lantern opens and fills up, banter once, relationship variation, Elara and Seraphine quests, warm/cold recruitment, romance only via optional replies, friendship reply ≥ romance reply, bond upgrades at friendship stages, persistence | 10 | tests/phase45.test.ts |
-| Phase 5: Forgotten Realm gate, full truth walk, ECHO Prime, seven aspects, five endings with Mochi, secret-ending hints, relationship-aware epilogues, ECHO balance | 7 | tests/phase45.test.ts |
+| QA regressions: Timing weakness confirmable on the King, Guardian block persists, phases never go back, goose re-engageable until freed, finished-battle resume | 5 | tests/qa_regressions.test.ts |
+| Phase 2: elements, friends in battle, adaptive AI, growing keepsakes, mini-game logic (Put It Together, Line It Up, Follow the Trail, Talk It Out), save migration, Whispering Woods balance | 16 | tests/phase2.test.ts |
+| Content integrity: every reference in every pack, four weak spots on every enemy, every Clue has a source, puzzles solvable, quests well formed | 6 | tests/content.test.ts |
+| Dream places: balance (informed/uninformed, 10 seeds) + headless walk per place | 2–3 each | tests/realm_*.test.ts |
+| Phase 4/5: The Lantern opens and fills up, banter once, relationship variation, quests, warm/cold recruitment, romance only via optional replies, friendship reply ≥ romance reply, bond upgrades, Land of Lost Things gate, full truth walk, ECHO, the Seven Gifts, five endings with Mochi, secret-ending hints, epilogues | 17 | tests/phase45.test.ts |
 | Phase 6: Lucky Sniff preview exact on every enemy (incl. phase change), generative music deterministic, settings defaults | 4 | tests/phase6.test.ts |
-| **E2E browser**: same route through the real UI with taps, both mini-games played, Intel and Journal opened, reload persistence, the Lantern, a render tour of 8 more zones, choosing an ending, accessibility settings, render budget after the zone tour, zero console errors | 1 | e2e/playthrough.mjs |
+| **Plain words**: scans all player-visible text in every pack and the core content (names, lines, card text, memory lines inside effects…) for the banned jargon list in `docs/STYLE_GUIDE.md` | 11 | tests/plainwords.test.ts |
+| **E2E browser**: same route through the real UI with taps (waiting out the animated enemy turn), both mini-games played, enemy panel and Journal opened, reload persistence, The Lantern, a render tour of 8 more zones, choosing an ending, accessibility settings, render budget after the zone tour, zero console errors | 1 | e2e/playthrough.mjs |
 
 ## Manual checklist (each build)
 - [ ] One-finger play: every action reachable by a single tap; no hover-only UI.
-- [ ] Long-press a card shows both reality faces and its memory.
-- [ ] Reality switch shows the flash transition, changes the environment, the enemy form (KR-7 → wisp; King → hologram) and the ambient audio.
-- [ ] Mochi visibly reacts (hop, bark, squint-smile) to abilities and dialogue; the collar glows in the Veil.
-- [ ] Defeat path: Loyal Guardian triggers, then return to the district with the Archive intact.
+- [ ] Long-press a card shows both sides (Awake and Dream) and its memory.
+- [ ] Daydream/Wake up shows the flash transition, changes the place, the enemy's form (goose → ash-sprite; King → shadow in a cardboard crown) and the ambient audio.
+- [ ] **Battle screen:** the move bubble reads in plain words ("Will hit you for 12", "Winding up a BIG hit!", "Will block 10", "Stopped! It can't move") and says "A glowing card can stop this!" when one can; counter cards glow green with ✋ STOPS IT, combo cards glow gold with ✨; 💥 GREAT MATCH / 😐 WEAK / 💚 HEALS IT appear only for weak spots you have found.
+- [ ] **Feedback:** damage numbers scale with size and say "GREAT!" or "weak…"; big hits shake the screen and pause briefly; taking damage flashes red; COMBO!/NEW COMBO! banners show; crit, block and turn sounds play.
+- [ ] **Enemy turn:** takes about a second, shows the move name, then "Your turn"; cards and buttons ignore taps during it.
+- [ ] Battle log shows only the last line; 📜 opens the full log. END TURN pulses when nothing in hand is playable.
+- [ ] First battle on a new save: three tips appear, never block a tap, and do not return once finished (`tut_battle`).
+- [ ] With **reduced motion** on: no shake, hit-stop or flying card; the enemy turn is near-instant.
+- [ ] Mochi visibly reacts (hop, bark, squint-smile) to abilities and dialogue; the collar glows in the Dream.
+- [ ] Defeat path: Loyal Guardian triggers, then return to town with the Notebook intact.
 - [ ] Settings: quality tiers, sound, reduced motion, performance overlay.
 - [ ] Rotate to landscape: layout and camera remain usable.
+- [ ] Spot-check new text against `docs/STYLE_GUIDE.md` (plain words, short lines).
 
 ## Not yet covered
-Real-device performance, screen-reader pass, localisation, audio mixing, Android/iOS packaged builds. See KNOWN_ISSUES.md.
+Real-device performance, screen-reader pass, localisation, audio mixing, Android/iOS packaged builds. `CombatEngine.hitHint()` is covered by `tests/battle_hints.test.ts`; the look and feel of the battle screen is checked by the e2e screenshots and by hand. See KNOWN_ISSUES.md.
 
 ## QA review log
 **Review 1 (independent QA agent):** 5 confirmed defects, all fixed with regression tests.
-1. The Volt card's own interrupt pre-empted the Behaviour reaction, so the Hollow King's Behaviour layer could never be confirmed.
+1. The Spark card's own stop-move effect pre-empted the Timing reaction, so the Hollow King's Timing weakness could never be confirmed.
 2. Loyal Guardian's 12 Block was wiped at the start of the next turn.
-3. Boss phases could regress when regeneration raised HP.
-4. After a normal KR-7 victory, the wisp clue, `kr7_flicker` and the Voidbreaker recipe became permanently missable.
-5. A battle saved during the victory banner could not be concluded on reload.
-
+3. Boss phases could go backwards when healing raised HP.
+4. After a normal win against the goose, the sprite Clue, `kr7_flicker` and the Fix-Everything Hammer recipe became permanently missable.
+5. A battle saved during the victory banner could not be finished on reload.
 
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request: typecheck → tests → production build → e2e playthrough (Playwright Chromium), and uploads screenshots. First run on GitHub: all green, including the browser playthrough (≈3 min).

@@ -31,20 +31,20 @@ export function evaluateHit(
     if (w.reality && w.reality !== reality) continue;
     if (w.layer === 'surface') {
       out.mult *= w.mult;
-      if (setLayer(game, def.id, 'surface', 'confirmed', bus)) out.notes.push(`Surface weakness confirmed: ${w.description}`);
+      if (setLayer(game, def.id, 'surface', 'confirmed', bus)) out.notes.push(`Found it! ${w.description}`);
     } else if (w.layer === 'primary') {
       const earned = (w.requiresEvidence ?? []).some((e) => game.archive.evidence[e]);
       if (earned) {
         out.mult *= w.mult;
         out.exposes = true;
-        if (setLayer(game, def.id, 'primary', 'confirmed', bus)) out.notes.push(`PRIMARY WEAKNESS: ${w.description}`);
+        if (setLayer(game, def.id, 'primary', 'confirmed', bus)) out.notes.push(`SECRET WEAKNESS: ${w.description}`);
       } else {
         // Exploited by accident: a modest effect and an anomaly worth investigating,
         // but the weakness itself stays concealed until the player earns the knowledge.
         out.mult *= ANOMALY_MULT;
         k.anomalies++;
         if (k.primary === 'unknown') k.primary = 'suspected';
-        if (w.anomalyText) out.notes.push(`Anomaly: ${w.anomalyText}`);
+        if (w.anomalyText) out.notes.push(`Huh? ${w.anomalyText}`);
       }
     }
   }
@@ -61,7 +61,7 @@ export function behaviourReaction(def: EnemyDef, element: ElementId, reality: Re
 
 export function confirmBehaviour(game: GameState, def: EnemyDef, bus?: EventBus): string | null {
   const w = def.weaknesses.find((x) => x.layer === 'behaviour');
-  if (w && setLayer(game, def.id, 'behaviour', 'confirmed', bus)) return `Behaviour weakness confirmed: ${w.description}`;
+  if (w && setLayer(game, def.id, 'behaviour', 'confirmed', bus)) return `Good timing! ${w.description}`;
   return null;
 }
 
@@ -73,19 +73,19 @@ export function intelView(game: GameState, def: EnemyDef) {
   const originMissing = def.origin ? def.origin.requiresEvidence.filter((e) => !game.archive.evidence[e]).length : 0;
   return {
     surface: { state: k.surface, clue: s?.visualClue ?? '', text: k.surface === 'confirmed' ? s?.description ?? '' : '', element: k.surface === 'confirmed' ? s?.element : undefined },
-    behaviour: { state: k.behaviour, text: k.behaviour === 'confirmed' ? b?.description ?? '' : 'Watch what it does. Some actions can be answered.', element: k.behaviour === 'confirmed' ? b?.element : undefined },
+    behaviour: { state: k.behaviour, text: k.behaviour === 'confirmed' ? b?.description ?? '' : 'Watch what it does. Some moves can be stopped.', element: k.behaviour === 'confirmed' ? b?.element : undefined },
     primary: {
       state: k.primary,
       text: k.primary === 'confirmed' ? p?.description ?? ''
-        : k.primary === 'suspected' ? (k.anomalies > 0 ? 'Something reacted strangely. The Echo Archive may hold the reason.' : 'You have a lead in the Echo Archive. Test it.')
-        : 'Concealed. Investigate its history.',
+        : k.primary === 'suspected' ? (k.anomalies > 0 ? 'Something reacted strangely. Your Notebook may explain why.' : 'You have a lead in your Notebook. Try it out.')
+        : 'Hidden. Find out more about its past.',
       element: k.primary === 'confirmed' ? p?.element : undefined,
     },
     origin: {
       state: k.origin,
       text: k.origin === 'confirmed' ? def.origin?.description ?? ''
-        : def.origin ? (originMissing === 0 ? `You understand what it is. In the ${def.origin.reality === 'veil' ? 'Veil' : 'Kasumi-9'}, act on it.` : `${def.origin.requiresEvidence.length - originMissing}/${def.origin.requiresEvidence.length} pieces of its true story found.`)
-        : 'No fracture detected.',
+        : def.origin ? (originMissing === 0 ? `You understand what is really wrong. ${def.origin.reality === 'veil' ? 'In the Dream' : 'While awake'}, try a Breakthrough.` : `${def.origin.requiresEvidence.length - originMissing}/${def.origin.requiresEvidence.length} pieces of its story found.`)
+        : 'Nothing more to find.',
     },
   };
 }

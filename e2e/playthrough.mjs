@@ -51,7 +51,9 @@ async function tapPoi(id) {
 let zone0 = '';
 
 async function fight() {
-  for (let turn = 0; turn < 40; turn++) {
+  for (let turn = 0; turn < 80; turn++) {
+    // The enemy's move plays out over about a second; input is locked until "Your turn".
+    if (await page.evaluate(() => window.__veil.ui.enemyTurn)) { await sleep(200); continue; }
     const s = await page.evaluate(() => { const c = window.__veil.session.combat; return c ? { ...JSON.parse(JSON.stringify(c.s)), oa: c.originActions(), intent: c.intentDef(), sniff: c.mochiAvailable('lucky_sniff').ok, distract: c.mochiAvailable('cheeky_distraction').ok, canSwitch: c.canSwitch() } : null; });
     if (!s || s.outcome) return;
     if (s.oa.resolve?.ready) { await page.getByTestId('origin-resolve').tap(); await sleep(400); continue; }

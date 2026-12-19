@@ -5,7 +5,7 @@ export type GameEvent =
   | { type: 'combo'; comboId: string; name: string; firstTime: boolean }
   | { type: 'realitySwitched'; reality: string }
   | { type: 'weakness'; enemyId: string; layer: string; firstTime: boolean }
-  | { type: 'damage'; target: 'player' | 'enemy'; amount: number; element?: string }
+  | { type: 'damage'; target: 'player' | 'enemy'; amount: number; element?: string; mult?: number }
   | { type: 'evidence'; id: string; title: string }
   | { type: 'phase'; enemyId: string; phase: string; text?: string }
   | { type: 'mochi'; ability: string; text: string }

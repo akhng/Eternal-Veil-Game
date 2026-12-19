@@ -7,7 +7,7 @@ describe('Fourfold Weakness Matrix', () => {
   it('Layer I surface: visual clue visible immediately, confirmed by hitting', () => {
     const g = game();
     const v0 = intelView(g, ENEMIES.kr7_warden);
-    expect(v0.surface.clue).toMatch(/Coolant/);
+    expect(v0.surface.clue).toMatch(/too hot/);
     expect(v0.surface.element).toBeUndefined();
     const e = battle(g, 'kr7_patrol', ['neon_cinder']);
     e.playCard('t0');
@@ -47,7 +47,7 @@ describe('Fourfold Weakness Matrix', () => {
     expect(a.reason).toMatch(/below 70%/);
     e.s.enemy.hp = 80;
     a = e.originActions().fracture!;
-    expect(a.reason).toMatch(/Frost card/);
+    expect(a.reason).toMatch(/Calm card/);
     e.s.cardIds.f = 'stillwater_ward';
     e.s.hand.push('f');
     expect(e.originActions().fracture!.ready).toBe(true);

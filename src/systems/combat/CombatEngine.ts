@@ -150,7 +150,7 @@ export class CombatEngine {
   }
 
   // ------------------------------------------------------------------ helpers
-  realityName(r: Reality = this.s.reality) { return r === 'kasumi' ? 'Kasumi-9' : 'the Veil'; }
+  realityName(r: Reality = this.s.reality) { return r === 'kasumi' ? 'Awake' : 'the Dream'; }
   intentDef(id: string = this.s.enemy.intent): IntentDef { return this.def.intents[id]; }
   traits() { return this.def.realities[this.s.reality]; }
 
@@ -185,6 +185,30 @@ export class CombatEngine {
     return !s.outcome && s.hand.includes(uid) && this.cardOf(uid).cost <= s.player.resonance;
   }
 
+  /**
+   * What the player already knows about how this card will land: used by the hand to show
+   * "Great match", "Weak" or "Heals it". Pure: reads knowledge, never advances it.
+   */
+  hitHint(uid: string): 'strong' | 'weak' | 'absorb' | null {
+    const s = this.s;
+    const card = this.cardOf(uid);
+    const el = card.element;
+    if (!card.faces[s.reality].effects.some((e) => e.kind === 'damage')) return null;
+    const k = knowledge(this.game, this.def.id);
+    const traits = this.traits();
+    const r = s.enemy.resistRemoved.includes(el) ? undefined : traits.resist[el];
+    if (r !== undefined && r < 0 && k.surface !== 'unknown') return 'absorb';
+    let mult = 1;
+    for (const w of this.def.weaknesses) {
+      if (w.element !== el || (w.reality && w.reality !== s.reality)) continue;
+      if (w.layer === 'surface' && k.surface === 'confirmed') mult *= w.mult;
+      if (w.layer === 'primary' && k.primary === 'confirmed') mult *= w.mult;
+    }
+    if (r !== undefined && k.surface === 'confirmed') mult *= r;
+    if (s.enemy.adapted?.includes(el) && this.def.adaptive) mult *= this.def.adaptive.mult;
+    return mult >= 1.2 ? 'strong' : mult <= 0.85 ? 'weak' : null;
+  }
+
   // ------------------------------------------------------------------ play a card
   playCard(uid: string): boolean {
     if (!this.canPlay(uid)) return false;
@@ -200,7 +224,7 @@ export class CombatEngine {
     s.elementPlays ??= {};
     s.elementPlays[card.element] = (s.elementPlays[card.element] ?? 0) + 1;
     const face = card.faces[s.reality];
-    this.log(`${card.name} (${this.realityName()}): ${face.text}`, 'info');
+    this.log(`${card.name}: ${face.text}`, 'info');
     this.bus?.emit({ type: 'cardPlayed', cardId: card.id, element: card.element, reality: s.reality });
 
     // Behaviour layer is checked against the intent *before* effects resolve.
@@ -212,7 +236,7 @@ export class CombatEngine {
     if (reacts && !s.outcome && !wasCancelled) {
       s.enemy.intentCancelled = true;
       s.enemy.statuses.staggered = 1;
-      this.log(`${this.def.name} is STAGGERED — ${this.intentDef().name} is cancelled!`, 'good');
+      this.log(`Perfect timing! ${this.def.name} is Dizzy and loses ${this.intentDef().name}.`, 'good');
       const note = confirmBehaviour(this.game, this.def, this.bus);
       if (note) this.log(note, 'discovery');
     }
@@ -225,7 +249,7 @@ export class CombatEngine {
       if (first) this.game.codex.combos.push(combo.id);
       this.game.stats.combos++;
       s.combosThisBattle.push(combo.id);
-      this.log(`RESONANCE COMBO — ${combo.name}! ${combo.text}${first ? ' (New: recorded in the Resonance Codex)' : ''}`, 'combo');
+      this.log(`COMBO: ${combo.name}! ${combo.text}${first ? ' (New! Added to your Combo Book)' : ''}`, 'combo');
       this.bus?.emit({ type: 'combo', comboId: combo.id, name: combo.name, firstTime: first });
       this.applyEffects(combo.effects, undefined);
     }
@@ -243,7 +267,7 @@ export class CombatEngine {
     s.enemy.adapted ??= [];
     if (s.enemy.adapted.includes(el) || (s.elementPlays?.[el] ?? 0) < a.threshold) return;
     s.enemy.adapted.push(el);
-    this.log(`${this.def.name} ADAPTS to your ${ELEMENTS[el].name}: ${a.text} (${ELEMENTS[el].name} now deals x${a.mult}. Vary your elements.)`, 'bad');
+    this.log(`${this.def.name} got used to ${ELEMENTS[el].name}: ${a.text} Try something different!`, 'bad');
     if (a.counterIntent && !s.enemy.queued && this.def.intents[a.counterIntent]) s.enemy.queued = a.counterIntent;
     this.bus?.emit({ type: 'adapted', enemyId: this.def.id, element: el });
   }
@@ -278,28 +302,28 @@ export class CombatEngine {
         }
         case 'reveal':
           s.revealed = Math.max(s.revealed, fx.turns);
-          this.log(`Revealed: its next ${fx.turns} intents.`, 'good');
+          this.log(`You can see its next ${fx.turns} moves.`, 'good');
           break;
         case 'delay': {
           const intent = this.intentDef();
-          if (s.enemy.cannotDelay) { this.log(`${intent.name} was already delayed once — it will not wait again.`, 'info'); break; }
+          if (s.enemy.cannotDelay) { this.log(`${intent.name} won't wait a second time.`, 'info'); break; }
           if (!s.enemy.intentCancelled) {
             s.enemy.intentCancelled = true;
             s.enemy.delayQueued = true;
             // The postponed intent replaces the next one; a charge already queued is pushed back too.
             s.enemy.queued = s.enemy.intent;
-            this.log(`Delayed: ${intent.name} slips into next turn.`, 'good');
+            this.log(`Not yet! ${intent.name} is pushed to next turn.`, 'good');
           }
           break;
         }
         case 'stripBlock':
-          if (s.enemy.block > 0) { this.log(`Shattered ${s.enemy.block} Block.`, 'good'); s.enemy.block = 0; }
+          if (s.enemy.block > 0) { this.log(`Broke through ${s.enemy.block} block.`, 'good'); s.enemy.block = 0; }
           break;
         case 'interrupt': {
           const intent = this.intentDef();
           if (!s.enemy.intentCancelled && intent.tags.some((t) => fx.tags.includes(t))) {
             s.enemy.intentCancelled = true;
-            this.log(`Interrupted: ${intent.name} is cancelled.`, 'good');
+            this.log(`Stopped! ${intent.name} is cancelled.`, 'good');
           }
           break;
         }
@@ -308,7 +332,7 @@ export class CombatEngine {
         case 'preserve':
           if (this.def.phases.some((p) => p.regenPerTurn)) {
             s.enemy.statuses.preserved = Math.max(s.enemy.statuses.preserved ?? 0, 2);
-            this.log('Preserve: his memories are held still. No regeneration for 2 turns.', 'good');
+            this.log('Paused: it can\'t heal for 2 turns.', 'good');
           }
           break;
       }
@@ -329,7 +353,7 @@ export class CombatEngine {
       if (r < 0) {
         const heal = Math.round(amount * mult * -r);
         e.hp = Math.min(e.maxHp, e.hp + heal);
-        this.log(`${this.def.name} ABSORBS the ${ELEMENTS[element].name} and heals ${heal}! (${traits.description})`, 'bad');
+        this.log(`${this.def.name} soaks up the ${ELEMENTS[element].name} and heals ${heal}!`, 'bad');
         return 0;
       }
       mult *= r;
@@ -346,8 +370,8 @@ export class CombatEngine {
     if (wasExposed && dmg > 0) e.statuses.exposed!--; // Exposed is only spent by a hit that lands
     if (ev.exposes) e.statuses.exposed = Math.max(e.statuses.exposed ?? 0, 1);
     e.hp = Math.max(0, e.hp - dmg);
-    this.bus?.emit({ type: 'damage', target: 'enemy', amount: dmg, element });
-    this.log(`Dealt ${dmg} damage${absorbed ? ` (${absorbed} blocked)` : ''}${mult !== 1 ? ` [x${mult.toFixed(2)}]` : ''}.`, dmg > 0 ? 'good' : 'info');
+    this.bus?.emit({ type: 'damage', target: 'enemy', amount: dmg, element, mult });
+    this.log(`Hit for ${dmg}${absorbed ? ` (${absorbed} blocked)` : ''}${mult >= 1.3 ? ' — great match!' : mult < 0.95 ? ' — not very effective' : ''}.`, dmg > 0 ? 'good' : 'info');
     if (e.hp <= 0) this.finish('victory');
     return dmg;
   }
@@ -365,7 +389,7 @@ export class CombatEngine {
     s.reality = s.reality === 'kasumi' ? 'veil' : 'kasumi';
     s.switches++;
     this.game.stats.realitySwitches++;
-    this.log(`Reality woven: the battlefield shifts into ${this.realityName()}. ${this.traits().description}`, 'info');
+    this.log(s.reality === 'veil' ? `You daydream: now you see what it really is. ${this.traits().description}` : `You wake up. ${this.traits().description}`, 'info');
     this.bus?.emit({ type: 'realitySwitched', reality: s.reality });
     this.checkObservations();
     return true;
@@ -378,7 +402,7 @@ export class CombatEngine {
     if (s.outcome) return { ok: false, reason: 'Battle over' };
     if (a.passive) return { ok: false, reason: 'Passive' };
     if (id === 'ultimate_cuteness') {
-      if (!this.game.flags.mochi_ultimate && this.game.player.level < a.unlockLevel) return { ok: false, reason: 'Locked — Mochi is still remembering what he is' };
+      if (!this.game.flags.mochi_ultimate && this.game.player.level < a.unlockLevel) return { ok: false, reason: 'Locked: Mochi is still remembering who he is' };
     } else if (this.game.player.level < a.unlockLevel) return { ok: false, reason: `Unlocks at level ${a.unlockLevel}` };
     if (a.oncePerBattle && s.mochi.used.includes(id)) return { ok: false, reason: 'Used this battle' };
     if (s.mochi.gauge < a.cost) return { ok: false, reason: `Needs ${a.cost} Mochi gauge` };
@@ -473,7 +497,7 @@ export class CombatEngine {
     if (!s.outcome && s.chain === cb.combo.element) {
       c.combos++;
       this.game.stats.combos++;
-      this.log(`SIGNATURE COMBINATION — ${cb.combo.name}! ${cb.combo.text}`, 'combo');
+      this.log(`TEAM COMBO: ${cb.combo.name}! ${cb.combo.text}`, 'combo');
       this.bus?.emit({ type: 'companion', id: def.id, ability: cb.combo.name, combo: true });
       this.applyEffects(scaleEffects(cb.combo.effects, c.level), undefined);
       s.chain = null;
@@ -493,10 +517,10 @@ export class CombatEngine {
       const frac = s.enemy.hp / s.enemy.maxHp;
       const hasCard = s.hand.some((u) => this.cardOf(u).element === o.element);
       let reason = '';
-      if (s.reality !== o.reality) reason = `Only in ${this.realityName(o.reality)}`;
+      if (s.reality !== o.reality) reason = o.reality === 'veil' ? 'Only in the Dream' : 'Only while awake';
       else if (frac > o.hpBelow) reason = `Weaken it below ${Math.round(o.hpBelow * 100)}% first`;
       else if (!hasCard) reason = `Needs a ${ELEMENTS[o.element].name} card in hand`;
-      else if (s.player.resonance < o.actionCost) reason = `Needs ${o.actionCost} Resonance`;
+      else if (s.player.resonance < o.actionCost) reason = `Needs ${o.actionCost} energy`;
       res.fracture = { name: o.actionName, cost: o.actionCost, ready: reason === '', reason };
     } else if (o.enablesResolution) {
       const r = o.enablesResolution;
@@ -523,7 +547,7 @@ export class CombatEngine {
     if (o.enemyDamageMult) e.damageMult *= o.enemyDamageMult;
     this.game.player.identity.will += 2;
     setLayer(this.game, this.def.id, 'origin', 'confirmed', this.bus);
-    this.log(`ORIGIN FRACTURE — ${o.actionName}. ${o.resultText}`, 'discovery');
+    this.log(`BREAKTHROUGH: ${o.actionName}. ${o.resultText}`, 'discovery');
     this.bus?.emit({ type: 'phase', enemyId: this.def.id, phase: 'fractured', text: o.resultText });
     return true;
   }
@@ -553,26 +577,26 @@ export class CombatEngine {
       const r = this.traits().resist.ember;
       if (r !== undefined && r < 0 && !e.resistRemoved.includes('ember')) {
         e.hp = Math.min(e.maxHp, e.hp + burn);
-        this.log(`The Burn feeds ${def.name}: +${burn} HP.`, 'bad');
+        this.log(`The heat feeds ${def.name}: +${burn} HP.`, 'bad');
       } else {
         e.hp = Math.max(0, e.hp - burn);
-        this.log(`Burn deals ${burn}.`, 'good');
+        this.log(`Heated: ${burn} damage.`, 'good');
       }
       e.statuses.burn = burn - 1;
       if (e.hp <= 0) return this.finish('victory');
     }
     const phase = def.phases.find((p) => p.id === e.phase)!;
     if (phase.regenPerTurn) {
-      if ((e.statuses.disrupted ?? 0) > 0) { this.log(`Disrupted: ${def.name}'s regeneration fails.`, 'good'); e.statuses.disrupted!--; }
-      else if (e.regenStopped || (e.statuses.preserved ?? 0) > 0) this.log('His memories are held still — no regeneration.', 'good');
-      else { e.hp = Math.min(e.maxHp, e.hp + phase.regenPerTurn); this.log(`${def.name} burns a memory: +${phase.regenPerTurn} HP.`, 'bad'); }
+      if ((e.statuses.disrupted ?? 0) > 0) { this.log(`Distracted: ${def.name} forgets to heal.`, 'good'); e.statuses.disrupted!--; }
+      else if (e.regenStopped || (e.statuses.preserved ?? 0) > 0) this.log('Paused: no healing this turn.', 'good');
+      else { e.hp = Math.min(e.maxHp, e.hp + phase.regenPerTurn); this.log(`${def.name} heals ${phase.regenPerTurn}.`, 'bad'); }
     }
     if ((e.statuses.preserved ?? 0) > 0) e.statuses.preserved!--;
 
     // Execute intent.
     const intent = this.intentDef();
     if (e.intentCancelled) {
-      this.log(`${def.name} cannot act (${intent.name} was cancelled).`, 'good');
+      this.log(`${def.name} can't do ${intent.name}!`, 'good');
     } else {
       if (intent.damage) {
         let dmg = intent.damage * (this.traits().damageDealtMult ?? 1) * e.damageMult;
@@ -583,7 +607,7 @@ export class CombatEngine {
       }
       if ((intent.block || intent.heal) && (e.statuses.disrupted ?? 0) > 0) {
         e.statuses.disrupted!--;
-        this.log(`Disrupted: ${intent.name} fails to take hold.`, 'good');
+        this.log(`Distracted: ${intent.name} fails.`, 'good');
       } else {
         if (intent.block) e.block += intent.block;
         if (intent.heal) e.hp = Math.min(e.maxHp, e.hp + intent.heal);
@@ -602,7 +626,7 @@ export class CombatEngine {
     if (def.phases.indexOf(target) > curIdx) { // phases only ever advance
       e.phase = target.id;
       e.patternIdx = 0;
-      this.log(`PHASE — ${target.name}. ${target.enterText ?? ''}`, 'bad');
+      this.log(`${target.name}! ${target.enterText ?? ''}`, 'bad');
       this.bus?.emit({ type: 'phase', enemyId: def.id, phase: target.id, text: target.enterText });
     }
     e.cannotDelay = false;
@@ -623,7 +647,7 @@ export class CombatEngine {
     if (regrowth > 0) {
       s.player.hp = Math.min(s.player.maxHp, s.player.hp + regrowth);
       s.player.statuses!.regrowth = regrowth - 1;
-      this.log(`Regrowth heals ${regrowth}.`, 'good');
+      this.log(`Recovering: +${regrowth} HP.`, 'good');
     }
     if (s.companion && s.companion.cooldown > 0) s.companion.cooldown--;
     this.drawCards(HAND_SIZE);
@@ -637,7 +661,7 @@ export class CombatEngine {
     const dmg = amount - absorbed;
     p.hp -= dmg;
     this.bus?.emit({ type: 'damage', target: 'player', amount: dmg });
-    this.log(`${source} hits you for ${dmg}${absorbed ? ` (${absorbed} blocked)` : ''}.`, 'bad');
+    this.log(`${source}: you take ${dmg}${absorbed ? ` (${absorbed} blocked)` : ''}.`, 'bad');
     if (p.hp <= 0) {
       if (!this.s.mochi.guardianUsed) {
         this.s.mochi.guardianUsed = true;
@@ -692,7 +716,7 @@ export class CombatEngine {
       else if (w.type === 'phaseEntered') hit = s.enemy.phase === w.phase;
       if (hit) {
         s.observed.push(ob.id);
-        this.log(`Observation: ${ob.text}`, 'discovery');
+        this.log(`You notice: ${ob.text}`, 'discovery');
         recordEvidence(this.game, ob.evidence, this.bus);
       }
     }

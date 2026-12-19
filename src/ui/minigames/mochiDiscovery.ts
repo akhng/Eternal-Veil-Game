@@ -14,7 +14,7 @@ export function mochiDiscovery(root: HTMLElement): Promise<boolean | null> {
     const row = (i: number) => Math.floor(i / 3), col = (i: number) => i % 3;
     const mounds = Array.from({ length: 9 }, (_, i) => h('button.mound', { 'data-mound': i, 'aria-label': `ash mound ${i + 1}`, onclick: () => dig(i) }, ''));
     const bg = h('div.modal-bg.center', { 'data-testid': 'minigame' },
-      h('div.sheet.mg', {}, h('h2', {}, 'MOCHI\'S DISCOVERY'), sniff, left, h('div.mounds', {}, ...mounds),
+      h('div.sheet.mg', {}, h('h2', {}, 'SNIFF HUNT'), sniff, left, h('div.mounds', {}, ...mounds),
         h('button.btn.ghost', { 'data-testid': 'mg-skip', onclick: () => finish(null) }, 'Skip')));
     root.append(bg);
     exposeTestHook('__mochiTarget', target);

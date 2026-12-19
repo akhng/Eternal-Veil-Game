@@ -14,15 +14,15 @@ export function neuralBreach(root: HTMLElement, opts: { length?: number; timeLim
     let accepting = false;
     let timer = 0;
     const glyphs = ['ア', 'カ', 'サ', 'タ', 'ナ', 'ハ', 'マ', 'ヤ', 'ラ'];
-    const status = h('div.muted', {}, 'Memorise the firmware handshake…');
+    const status = h('div.muted', {}, 'Watch the pattern…');
     const bar = h('i', { style: { width: '100%' } });
     const nodes = glyphs.map((g, i) => h('button.node', { 'data-node': i, 'aria-label': `node ${i + 1}`, onclick: () => press(i) }, g));
     const bg = h('div.modal-bg.center', { 'data-testid': 'minigame' },
       h('div.sheet.mg', {},
-        h('h2', {}, 'NEURAL BREACH'),
-        h('div.muted', {}, 'Repeat the sequence to open KR-7\'s firmware.'),
+        h('h2', {}, 'QUICK FIX'),
+        h('div.muted', {}, 'Repeat the pattern to fix the problem.'),
         h('div.timer', {}, bar), status, h('div.nodes', {}, ...nodes),
-        h('button.btn.ghost', { 'data-testid': 'mg-skip', onclick: () => finish(null) }, 'Skip — just fight'),
+        h('button.btn.ghost', { 'data-testid': 'mg-skip', onclick: () => finish(null) }, 'Skip: just fight'),
       ));
     root.append(bg);
     exposeTestHook('__breachSeq', seq); // exposed for automated tests
@@ -31,23 +31,23 @@ export function neuralBreach(root: HTMLElement, opts: { length?: number; timeLim
     (async () => {
       await new Promise((r) => setTimeout(r, 500));
       for (const i of seq) { await flash(i); await new Promise((r) => setTimeout(r, 140)); }
-      status.textContent = 'Your turn — repeat the sequence.';
+      status.textContent = 'Your turn: repeat the pattern.';
       accepting = true;
       const start = performance.now();
       timer = window.setInterval(() => {
         const left = 1 - (performance.now() - start) / (limit * 1000);
         bar.style.width = `${Math.max(0, left) * 100}%`;
-        if (left <= 0) { status.textContent = 'Firewall closed.'; finish(false); }
+        if (left <= 0) { status.textContent = 'Out of time.'; finish(false); }
       }, 100);
     })();
 
     function press(i: number) {
       if (!accepting) return;
       const k = input.length;
-      if (seq[k] !== i) { flash(i, 'bad', 300); status.textContent = 'Wrong node — the firewall noticed you.'; accepting = false; setTimeout(() => finish(false), 700); return; }
+      if (seq[k] !== i) { flash(i, 'bad', 300); status.textContent = 'Oops, wrong one!'; accepting = false; setTimeout(() => finish(false), 700); return; }
       input.push(i);
       flash(i, 'ok', 200);
-      if (input.length === seq.length) { accepting = false; status.textContent = 'BREACHED. Firmware exposed.'; setTimeout(() => finish(true), 600); }
+      if (input.length === seq.length) { accepting = false; status.textContent = 'FIXED! Nice one.'; setTimeout(() => finish(true), 600); }
     }
     function finish(r: boolean | null) {
       clearInterval(timer);
