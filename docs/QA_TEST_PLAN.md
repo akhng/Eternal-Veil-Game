@@ -2,13 +2,13 @@
 
 ## How to run
 ```bash
-npm test            # Vitest (121 tests in 18 files): rules, systems, full loop (headless), balance, plain words
+npm test            # Vitest (125 tests in 19 files): rules, systems, full loop (headless), balance, plain words
 npm run build       # type-check + production build
 npm run preview &   # serve dist on :4173
 npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with real taps
 ```
 
-## Automated coverage (121 unit/system tests in 18 files + 1 e2e playthrough)
+## Automated coverage (125 unit/system tests in 19 files + 1 e2e playthrough)
 | Area | Tests | File |
 |---|---|---|
 | Daydream/Wake up (`switchReality`): card sides differ, switching costs Energy and changes enemy traits, Warmth healing the Hollow King in the Dream | 3 | tests/combat.test.ts |
@@ -31,6 +31,8 @@ npm run e2e         # Playwright: full playthrough on an emulated iPhone 13 with
 | Phase 4/5: The Lantern opens and fills up, banter once, relationship variation, quests, warm/cold recruitment, romance only via optional replies, friendship reply ≥ romance reply, bond upgrades, Land of Lost Things gate, full truth walk, ECHO, the Seven Gifts, five endings with Mochi, secret-ending hints, epilogues | 17 | tests/phase45.test.ts |
 | Phase 6: Lucky Sniff preview exact on every enemy (incl. phase change), generative music deterministic, settings defaults | 4 | tests/phase6.test.ts |
 | **Plain words**: scans all player-visible text in every pack and the core content (names, lines, card text, memory lines inside effects…) for the banned jargon list in `docs/STYLE_GUIDE.md` | 11 | tests/plainwords.test.ts |
+| **Battle hints**: card tags only use weak spots already found; damage events carry the multiplier | 4 | tests/battle_hints.test.ts |
+| **Path map**: every place's map lists each visible stop once, every stop has a way in, a greedy walk always reaches every stop (no lock-outs), ways back at the bottom and the boss at the top | 4 | tests/map.test.ts |
 | **E2E browser**: same route through the real UI with taps (waiting out the animated enemy turn), both mini-games played, enemy panel and Journal opened, reload persistence, The Lantern, a render tour of 8 more zones, choosing an ending, accessibility settings, render budget after the zone tour, zero console errors | 1 | e2e/playthrough.mjs |
 
 ## Manual checklist (each build)

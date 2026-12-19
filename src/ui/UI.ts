@@ -15,6 +15,7 @@ import { MOCHI_ABILITIES, MOCHI_IDLE, MOCHI_GAUGE_MAX, MochiAbilityId } from '..
 import { IDENTITY_DIMS } from '../data/identity';
 import { CHARACTERS } from '../data/characters';
 import { currentObjective } from '../systems/narrative';
+import { buildMap, reachable, suggested, currentNode, visitedPoi, type PathMap } from '../systems/map';
 import { intelView } from '../systems/combat/weakness';
 import { findCombos } from '../systems/combat/synergy';
 import { compare, itemName, equippedIn } from '../systems/equipment';
@@ -36,7 +37,6 @@ const portraitOf = (id: string): string | undefined => PORTRAIT[id] ?? SPEAKERS[
 const PORTRAIT: Record<string, string> = { mochi: '🐶', you: '✦', hama: '🍜', kr7: '🤖', wisp: '🔥', king: '👑', gentleman: '☕' };
 const POI_ICON: Record<PoiDef['kind'], string> = { evidence: '🔍', encounter: '⚠', portal: '◈', npc: '💬', discovery: '🐾', boss: '👑', puzzle: '✧' };
 const POI_COLOR: Record<PoiDef['kind'], string> = { evidence: '#7fe6ff', encounter: '#ff4a6a', portal: '#c9a7ff', npc: '#ffd36a', discovery: '#ffb36a', boss: '#ff6a1f', puzzle: '#9bffd0' };
-const INTERACT_RANGE = 2.4;
 const MG_LABEL: Record<MinigameId, string> = { neuralBreach: 'Quick Fix', mochiDiscovery: 'Sniff Hunt', echoDeduction: 'Put It Together', resonanceAlign: 'Line It Up', shadowPursuit: 'Follow the Trail', socialGambit: 'Talk It Out' };
 const LAYER_NAME = { surface: 'obvious', behaviour: 'timing', primary: 'secret', origin: 'real' } as const;
 
@@ -91,6 +91,7 @@ export class UI {
   private $ = {
     hud: document.getElementById('hud')!,
     labels: document.getElementById('labels')!,
+    map: document.getElementById('map')!,
     context: document.getElementById('context')!,
     bubble: document.getElementById('mochi-bubble')!,
     combat: document.getElementById('combat')!,
@@ -99,10 +100,7 @@ export class UI {
     toasts: document.getElementById('toasts')!,
     debug: document.getElementById('debug')!,
   };
-  private labelEls = new Map<string, HTMLElement>();
   private busy = false;               // a modal flow is running: world taps are ignored
-  private nearPoi: PoiDef | null = null;
-  private pendingInteract: string | null = null;
   private bubbleTimer = 0;
   private lastBubble = 0;
   private debugOn = new URLSearchParams(location.search).has('debug');
@@ -146,6 +144,7 @@ export class UI {
         case 'saved': break;
       }
     });
+    window.addEventListener('resize', () => { if (!this.$.map.hidden) this.renderMap(); });
     window.addEventListener('pagehide', () => this.session.save());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.session.save(); });
   }
@@ -166,7 +165,7 @@ export class UI {
       h('div.menu', {},
         hasSave ? h('button.btn.primary', { 'data-testid': 'continue', onclick: () => { this.audio.unlock(); el.remove(); this.enterGame(); } }, 'Continue') : null,
         h('button.btn' + (hasSave ? '.ghost' : '.primary'), { 'data-testid': 'new-game', onclick: () => { this.audio.unlock(); el.remove(); this.session.newGame(); this.enterGame(); } }, hasSave ? 'New Game' : 'Begin'),
-        h('div.muted', { style: { textAlign: 'center', fontSize: '12px' } }, 'v1.0 · Tap anywhere to move. Tap a glowing marker to interact.'),
+        h('div.muted', { style: { textAlign: 'center', fontSize: '12px' } }, 'v1.1 · Pick your path on the map. Tap a stop to go there.'),
       ));
     this.$.overlay.append(el);
     if (this.session.recovered) this.toast('Your last save was damaged — recovered from backup.', 'discovery');
@@ -197,20 +196,81 @@ export class UI {
     this.$.combat.hidden = true;
     this.$.hud.hidden = false;
     this.$.bubble.hidden = false;
+    this.$.map.hidden = false;
+    this.$.labels.hidden = true;
     this.renderHud();
+    this.renderMap();
     this.mochiSay(MOCHI_IDLE[zone.world][Math.floor(Math.random() * MOCHI_IDLE[zone.world].length)]);
   }
 
   private refreshPois() {
     this.r.setPois(this.session.pois(), (id) => this.session.visited(id));
-    clear(this.$.labels);
-    this.labelEls.clear();
-    for (const p of this.session.pois()) {
-      const seen = this.session.visited(p.id) && !p.repeatable;
-      const el = h('button.poi-label' + (seen ? '.seen' : ''), { style: { '--c': POI_COLOR[p.kind] } as any, 'data-poi': p.id, onclick: () => { if (!this.busy && !this.$.overlay.childElementCount) { this.audio.unlock(); this.goInteract(p.id); } } }, h('span.k', {}, POI_ICON[p.kind]), p.label);
-      this.$.labels.append(el);
-      this.labelEls.set(p.id, el);
-    }
+    this.renderMap();
+  }
+
+  // =================================================================== 2D path map
+  /**
+   * The place as a branching map, read bottom to top (see systems/map.ts): the entrance and ways
+   * back at the bottom, stops in the middle, the boss and new places at the top. Lines show which
+   * stops lead where; the star marks a good next stop. The 3D place stays behind it as a backdrop.
+   */
+  renderMap() {
+    const st = this.session.state;
+    const root = this.$.map;
+    const m: PathMap = buildMap(st);
+    const cur = currentNode(st, m);
+    const sug = suggested(st, m);
+    clear(root);
+    const W = Math.min(window.innerWidth, 560);
+    // Fit the whole map between the header and Mochi's bubble when the screen allows it, so the
+    // boss (the goal) is always in view; very tall maps scroll.
+    const nRows = m.rows.length;
+    const TOP = Math.max(150, this.$.hud.getBoundingClientRect().bottom + 44), BOTTOM = 130, MARGIN = 50;
+    const ROW_H = Math.max(84, Math.min(124, (window.innerHeight - TOP - BOTTOM - 40) / Math.max(1, nRows)));
+    const H = TOP + nRows * ROW_H + BOTTOM + 40;
+    const pos = (row: number, u: number) => ({ x: MARGIN + u * (W - 2 * MARGIN), y: TOP + (nRows - 1 - row) * ROW_H + 20 });
+    const start = { x: W / 2, y: TOP + nRows * ROW_H + 20 };
+    const P = new Map<string, { x: number; y: number }>();
+    for (const n of m.rows.flat()) P.set(n.id, pos(n.row, n.u));
+    m.back.forEach((n, i) => P.set(n.id, { x: i % 2 === 0 ? MARGIN : W - MARGIN, y: start.y }));
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('width', String(W)); svg.setAttribute('height', String(H));
+    svg.classList.add('map-lines');
+    const line = (a: { x: number; y: number }, b: { x: number; y: number }, cls: string) => {
+      const l = document.createElementNS(svgNS, 'line');
+      l.setAttribute('x1', String(a.x)); l.setAttribute('y1', String(a.y)); l.setAttribute('x2', String(b.x)); l.setAttribute('y2', String(b.y));
+      l.setAttribute('class', cls);
+      svg.append(l);
+    };
+    for (const n of m.rows[0] ?? []) line(start, P.get(n.id)!, visitedPoi(st, n.id) ? 'taken' : 'open');
+    for (const [a, b] of m.edges) line(P.get(a)!, P.get(b)!, visitedPoi(st, a) && visitedPoi(st, b) ? 'taken' : visitedPoi(st, a) ? 'open' : 'later');
+
+    const inner = h('div.map-inner', { style: { width: `${W}px`, height: `${H}px` } }, svg);
+    const node = (id: string, poi: PoiDef, at: { x: number; y: number }, extra = '') => {
+      const open = reachable(st, m, id);
+      const seen = visitedPoi(st, id);
+      const cls = `.map-node.k-${poi.kind}${extra}${seen ? '.visited' : ''}${open ? '' : '.locked'}${id === sug ? '.suggested' : ''}${id === cur ? '.here' : ''}`;
+      return h('button' + cls, {
+        'data-poi': id, 'aria-label': `${poi.label}${open ? '' : ' (locked)'}`,
+        style: { left: `${at.x}px`, top: `${at.y}px`, '--c': POI_COLOR[poi.kind] } as any,
+        onclick: () => { if (this.busy || this.$.overlay.childElementCount) return; this.audio.unlock(); this.goInteract(id); },
+      },
+      h('span.ico', {}, poi.travel ? (isBack(poi) ? '↩' : '🚪') : POI_ICON[poi.kind]),
+      h('span.lbl', {}, poi.label),
+      id === sug ? h('span.star', {}, '⭐') : null,
+      id === cur ? h('span.you', {}, '🐶') : null,
+      seen && !poi.repeatable ? h('span.tick', {}, '✓') : null);
+    };
+    const isBack = (p: PoiDef) => m.back.some((b) => b.id === p.id);
+    for (const n of m.rows.flat()) inner.append(node(n.id, n.poi, P.get(n.id)!, n.band === 'top' ? '.top' : ''));
+    for (const n of m.back) inner.append(node(n.id, n.poi, P.get(n.id)!, '.back'));
+    inner.append(h('div.map-start' + (cur ? '' : '.here'), { style: { left: `${start.x}px`, top: `${start.y}px` } }, h('span.ico', {}, '🏁'), h('span.lbl', {}, 'Way in'), cur ? null : h('span.you', {}, '🐶')));
+    root.append(inner);
+    // Keep the player's spot (or the suggested stop) in view.
+    const focus = P.get(cur ?? sug ?? '') ?? start;
+    requestAnimationFrame(() => { root.scrollTop = Math.max(0, focus.y - root.clientHeight * 0.55); });
   }
 
   renderHud() {
@@ -222,7 +282,7 @@ export class UI {
       h('div.where.panel', {},
         h('div.zone', { 'data-testid': 'zone-name' }, zone.name),
         h('div.sub', {}, zone.subtitle),
-        h('div.objective', { 'data-testid': 'objective' }, h('span', {}, '◆'), currentObjective(st))),
+        h('div.objective', { 'data-testid': 'objective' }, h('span', {}, '🎯'), h('span', {}, h('b', {}, 'Goal: '), currentObjective(st)))),
       h('div.icons', {},
         h('button.icon-btn.panel', { 'aria-label': 'Journal', 'data-testid': 'open-journal', onclick: () => this.openJournal() }, '📖', h('span.badge', {}, String(evidenceCount))),
         h('button.icon-btn.panel', { 'aria-label': 'Settings', 'data-testid': 'open-settings', onclick: () => this.openSettings() }, '⚙')),
@@ -230,7 +290,8 @@ export class UI {
   }
 
   private onTap(e: PointerEvent) {
-    if (this.busy || this.r.mode !== 'explore' || this.$.overlay.childElementCount > 0) return;
+    // The map replaced walking: taps on the 3D backdrop do nothing while exploring.
+    if (this.busy || this.r.mode === 'explore' || this.$.overlay.childElementCount > 0) return;
     this.audio.unlock();
     // Tapping a marker (or its label) walks there and interacts on arrival.
     let best: { id: string; d: number } | null = null;
@@ -241,72 +302,34 @@ export class UI {
     }
     if (best) { this.goInteract(best.id); return; }
     const g = this.r.groundAt(e.clientX, e.clientY);
-    if (g) { this.pendingInteract = null; this.r.walkTo(g.x, g.z); }
+    if (g) { this.r.walkTo(g.x, g.z); }
   }
 
   goInteract(poiId: string) {
     const p = this.session.pois().find((x) => x.id === poiId);
     if (!p) return;
-    this.pendingInteract = poiId;
-    const [px] = this.r.playerPos();
-    const side = px < p.pos[0] ? -1.3 : 1.3;
-    this.r.walkTo(p.pos[0] + side, p.pos[1] + 0.6, () => {
-      if (this.pendingInteract === poiId) { this.pendingInteract = null; this.interact(poiId); }
-    });
+    const m = buildMap(this.session.state);
+    if (!reachable(this.session.state, m, poiId)) {
+      this.audio.sfx('tap');
+      this.toast('🔒 Not yet: visit a stop below it that has a line leading here.', 'info');
+      return;
+    }
+    // Hop along the map: the 3D backdrop follows to the spot, then the stop plays.
+    this.session.setPosition(p.pos[0], p.pos[1]);
+    this.r.placePlayer(p.pos[0], p.pos[1]);
+    this.renderMap();
+    this.interact(poiId);
   }
 
   private frame() {
-    if (this.r.mode !== 'explore') { this.$.labels.hidden = true; this.$.context.hidden = true; this.debug(); return; }
-    this.$.labels.hidden = this.busy;
-    // Position labels over their markers, clamped to the playable area, then push apart
-    // any that overlap so every point of interest stays tappable.
-    const top = this.$.hud.getBoundingClientRect().bottom + 44;
-    const bottom = window.innerHeight - 160;
-    const placed: { x: number; y: number; w: number }[] = [];
-    const items = this.session.pois().map((p) => {
-      const s = this.r.project(p.pos[0], p.kind === 'boss' ? 4.6 : 2.3, p.pos[1]);
-      return { p, s, el: this.labelEls.get(p.id) };
-    }).filter((i) => i.el).sort((a, b) => a.s.y - b.s.y);
-    for (const { s, el } of items) {
-      const w = el!.offsetWidth || 120;
-      const clampX = (v: number) => Math.min(window.innerWidth - w / 2 - 6, Math.max(w / 2 + 6, v));
-      const clampY = (v: number) => Math.min(bottom, Math.max(top, v));
-      const x0 = clampX(s.x), y0 = clampY(s.y);
-      const free = (cx: number, cy: number) => !placed.some((q) => Math.abs(q.x - cx) < (q.w + w) / 2 + 4 && Math.abs(q.y - cy) < 42);
-      // Nearest free slot: first straight down/up in rows, then sideways.
-      let x = x0, y = y0;
-      search: for (const dx of [0, -1, 1, -2, 2]) {
-        for (const dy of [0, 44, -44, 88, -88, 132, -132]) {
-          const cx = clampX(x0 + dx * (w / 2 + 40)), cy = clampY(y0 + dy);
-          if (free(cx, cy)) { x = cx; y = cy; break search; }
-        }
-      }
-      placed.push({ x, y, w });
-      el!.style.left = `${x}px`;
-      el!.style.top = `${y}px`;
-      el!.style.display = s.visible ? '' : 'none';
-    }
-    // Contextual action for the nearest point of interest.
-    const [x, z] = this.r.playerPos();
-    let near: PoiDef | null = null;
-    let bd = INTERACT_RANGE;
-    for (const p of this.session.pois()) {
-      const d = Math.hypot(p.pos[0] - x, p.pos[1] - z);
-      if (d < bd) { bd = d; near = p; }
-    }
-    if (near?.id !== this.nearPoi?.id) {
-      this.nearPoi = near;
-      clear(this.$.context);
-      if (near && !this.busy) {
-        const verb = { evidence: 'Investigate', encounter: 'Confront', portal: 'Enter', npc: 'Talk', discovery: 'Search with Mochi', boss: 'Approach', puzzle: 'Examine' }[near.kind];
-        this.$.context.append(h('button.btn.primary', { 'data-testid': 'context-action', onclick: () => this.interact(near!.id) }, `${verb}: ${near.label}`));
-      }
-    }
-    this.$.context.hidden = this.busy || !near;
-    this.session.setPosition(x, z);
-    // Mochi occasionally comments while exploring.
+    this.$.labels.hidden = true;
+    this.$.context.hidden = true;
+    const exploring = this.r.mode === 'explore';
+    this.$.map.hidden = !exploring || this.$.hud.hidden;
+    this.$.map.classList.toggle('busy', this.busy);
+    // Mochi occasionally comments while you look at the map.
     const now = performance.now();
-    if (now - this.lastBubble > 22000 && !this.busy) this.mochiSay(MOCHI_IDLE[this.session.state.location.world][Math.floor(Math.random() * 4)]);
+    if (exploring && now - this.lastBubble > 22000 && !this.busy) this.mochiSay(MOCHI_IDLE[this.session.state.location.world][Math.floor(Math.random() * 4)]);
     this.debug();
   }
 
@@ -388,7 +411,6 @@ export class UI {
   private afterExploreAction() {
     this.refreshPois();
     this.renderHud();
-    this.nearPoi = null;
   }
 
   async travel(world: Reality, zone: string) {

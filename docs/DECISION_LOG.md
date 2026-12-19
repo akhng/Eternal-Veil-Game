@@ -18,7 +18,7 @@
 
 **D-009 — Procedural toon art for the slice.** It avoids shipping placeholder binary assets and keeps the repository small. Each model exposes `animate`/`react`, which authored glTF assets will implement in Phase 6.
 
-**D-010 — Tappable floating labels.** Playtesting (e2e) showed markers could sit under the HUD and become untappable. Labels are now large buttons, clamped below the HUD and de-overlapped every frame.
+**D-010 — Tappable floating labels** *(superseded by D-030: the 2D map replaced the floating labels).* Playtesting (e2e) showed markers could sit under the HUD and become untappable. Labels are now large buttons, clamped below the HUD and de-overlapped every frame.
 
 **D-011 — Combat camera cuts rather than pans.** Smooth easing into combat took seconds on slow GPUs and mis-framed the fight. Cinematic cuts on entering and leaving combat are both more readable and cheaper.
 
@@ -55,5 +55,7 @@
 **D-027 — The service worker is network-first for pages.** A stale `index.html` after a deploy would load old chunks. Pages are network-first; hashed assets are cache-first.
 
 **D-028 — Everyday re-theme, enforced by a test.** Playtesters said there were "too many cyberpunk terms in both the story and the game mechanics". The game now takes place in an ordinary seaside town and a magical Dream, with plain player-facing names for every mechanic. `docs/STYLE_GUIDE.md` is the single source of truth for names and tone. Ids, flags and numbers never changed, so saves and tests stay valid. `tests/plainwords.test.ts` fails if banned jargon appears in any player-visible text.
+
+**D-030 — Pick your path on a 2D map.** Playtesters found walking between 3D waypoints confusing and could not tell what the goal was. Each place is now a branching map built automatically from its existing stops (no content rewrite): stops were authored left to right along the old street, so that order becomes bottom to top. Ways back (portals to places no further from home, found by a breadth-first search over portals) sit at the bottom; people, clues and sniffing spots come before fights and puzzles; the boss and exits sit at the top. A stop opens once a stop below it on a line has been visited, or once nothing below it is left, so no clue can be missed and no path can lock you out. Exits and the last choice are gated by the story only; the Lantern is home, so every room is always open. Rejected: random runs (would break the authored story and clue guarantees).
 
 **D-029 — The battle explains itself.** Playtesters said the card battle was "not engaging enough". The battle screen now leads with a plain-words move bubble, icon-first cards with tags, strong hit feedback and a short enemy turn (see `docs/RESONANCE_ENGINE.md`). Hit hints (`CombatEngine.hitHint()`) only use weaknesses the player has already found, so the UI never gives away a hidden weakness. The full log is hidden behind 📜, and the first-battle tips never block play.

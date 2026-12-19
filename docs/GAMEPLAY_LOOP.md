@@ -1,11 +1,28 @@
 # Gameplay Loop
 
 ```
-Explore ─► Find Clues ─► (optional mini-game, max one) ─► Card battle
+Map ─────► Find Clues ─► (optional mini-game, max one) ─► Card battle
    ▲        (Notebook)                                    │ Daydream / Wake up, combos,
    │                                                      │ Mochi, Breakthrough
    └── Story / the other world changes ◄── Fix-It Bench ◄── Finds (Use it / Recycle / Keep safe)
 ```
+
+## How you get around: the path map (D-030)
+Each place is a branching 2D map, read bottom to top, like Slay the Spire:
+```
+        🚪 New place      👑 Boss          ← the goal is at the top
+             \            /
+        ⚠ Fight ────── 🧩 Puzzle          ← challenges
+          |      \    /      |
+     🔍 Clue   💬 Talk   🐾 Sniff         ← calm stops
+           \      |      /
+↩ Way back      🏁 Way in
+```
+- Tap a stop to go there; it plays straight away (talk, clue, mini-game, fight, puzzle, scene).
+- A stop opens once you have visited a stop below it on a line (🔒 until then). If nothing below it is left, it opens anyway, so you can never be locked out.
+- ⭐ marks a good next stop; 🐶 shows where you are; ✓ marks one-time stops you've done.
+- The 🎯 Goal banner at the top always says what to do next.
+- Exits to new places and the way back are always open once the story allows them. In the Lantern (home) every room is open.
 
 ## Act I route (≈10–15 minutes)
 1. **Intro.** Your phone buzzes: a message from your parent's old ECHO account.
@@ -27,7 +44,7 @@ Explore ─► Find Clues ─► (optional mini-game, max one) ─► Card battl
 5. **The Last Choice.** Choose one of five endings, then the epilogue. The world stays open afterwards, and you can come back to choose again.
 
 ## Rules that keep the loop continuous
-- Every point of interest is reachable with one tap (marker or label). Nearby ones show a large action button.
+- Every stop is one tap away on the path map; locked stops say how to open them.
 - Mini-games are optional, 5–30 s, one per encounter at most, and never block progress.
 - Clues are never permanently missable: Clue spots can be revisited, the courtyard dig is repeatable, Mochi's Lucky Sniff also finds each enemy's hidden Clue, and a boss you only beat can be challenged again.
 - The objective line in the HUD always states the next meaningful action.

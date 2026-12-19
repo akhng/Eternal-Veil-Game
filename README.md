@@ -15,7 +15,7 @@ Add `?debug` to the URL for the performance overlay.
 
 ## Test
 ```bash
-npm test                          # 121 tests in 18 files: rules, systems, content, balance, story, plain words
+npm test                          # 125 tests in 19 files: rules, systems, content, balance, story, plain words
 npm run build && npm run preview & # production build on :4173
 npm run e2e                       # browser playthrough with real taps (Playwright; adds ?e2e)
 npm run ci                        # typecheck + tests + build (GitHub Actions also runs the e2e)

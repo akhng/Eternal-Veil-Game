@@ -27,25 +27,21 @@ async function dialogue() {
   for (let i = 0; i < 30 && (await exists('dialogue')); i++) { await page.getByTestId('dialogue').click({ position: { x: 200, y: 400 } }); await sleep(120); }
 }
 
-/** Tap the POI marker on the canvas; the character walks there and interacts on arrival. */
+/** Tap a stop on the 2D path map; the stop plays straight away. */
 async function tapPoi(id) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    await sleep(700); // let the camera settle, like a player would
-    const pt = await page.evaluate((id) => {
-      const v = window.__veil; const p = v.session.pois().find((x) => x.id === id);
-      return v.renderer.project(p.pos[0], 1.2, p.pos[1]);
-    }, id);
-    // Odd attempts tap the 3D marker itself; otherwise tap its floating label.
-    if (attempt % 2 === 1 && pt.y > 200 && pt.y < 540 && pt.x > 10 && pt.x < 380) await page.touchscreen.tap(pt.x, pt.y);
-    else await page.locator(`[data-poi="${id}"]`).tap();
+    await sleep(400);
+    const node = page.locator(`#map [data-poi="${id}"]`);
+    await node.scrollIntoViewIfNeeded();
+    await node.tap();
     for (let i = 0; i < 40; i++) {
       await sleep(150);
-      if (await exists('dialogue') || await exists('encounter-prompt') || await exists('minigame')) return;
+      if (await exists('dialogue') || await exists('encounter-prompt') || await exists('minigame') || await exists('puzzle') || await exists('endings')) return;
       const w = await page.evaluate(() => window.__veil.session.state.location.zone);
       if (w !== zone0) return;
     }
   }
-  await snap('FAIL-' + id); console.log(await page.evaluate(() => ({ p: window.__veil.renderer.playerPos(), pois: window.__veil.session.pois().map(p => [p.id, p.pos, window.__veil.renderer.project(p.pos[0], 1.2, p.pos[1])]), busy: window.__veil.ui.busy, ov: document.getElementById('overlay').innerHTML.slice(0, 300) })));
+  await snap('FAIL-' + id); console.log(await page.evaluate(() => ({ pois: window.__veil.session.pois().map(p => p.id), busy: window.__veil.ui.busy, ov: document.getElementById('overlay').innerHTML.slice(0, 300) })));
   throw new Error('Never arrived at ' + id);
 }
 let zone0 = '';
@@ -106,13 +102,12 @@ zone0 = 'lantern_row';
 step('Exploring Lantern Row');
 await snap('lantern-row');
 
-// Tap-to-move on empty ground.
-const before = await page.evaluate(() => window.__veil.renderer.playerPos());
-await page.touchscreen.tap(260, 430);
-await sleep(1200);
-const after = await page.evaluate(() => window.__veil.renderer.playerPos());
-if (before[0] === after[0] && before[1] === after[1]) throw new Error('Tap to move did not move the player');
-step('Tap-to-move works');
+// The 2D path map: clues at the bottom, the goose above them, locked until a clue is checked.
+const mapInfo = await page.evaluate(() => ({ nodes: document.querySelectorAll('#map .map-node').length, kr7Locked: document.querySelector('#map [data-poi="kr7"]')?.classList.contains('locked'), star: document.querySelector('#map .suggested')?.getAttribute('data-poi') }));
+if (mapInfo.nodes < 4 || !mapInfo.kr7Locked || !mapInfo.star) throw new Error('Path map wrong: ' + JSON.stringify(mapInfo));
+await page.locator('#map [data-poi="kr7"]').tap(); await sleep(300);
+if (await exists('encounter-prompt')) throw new Error('A locked stop opened');
+step(`Path map: ${mapInfo.nodes} stops, goose locked until a clue is checked, suggested stop: ${mapInfo.star}`);
 
 for (const poi of ['noodle_stand', 'memorial_wall', 'maintenance_tablet']) {
   await tapPoi(poi); await sleep(300);
