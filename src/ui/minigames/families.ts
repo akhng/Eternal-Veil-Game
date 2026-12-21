@@ -1,5 +1,6 @@
 import { exposeTestHook } from '../../core/testhooks';
 import { h, clear } from '../dom';
+import { emblem } from '../emblems';
 import { DEDUCTIONS, GAMBITS, DeductionDef, GambitDef } from '../../data/minigames';
 import { SPEAKERS } from '../../data/world';
 import {
@@ -21,7 +22,7 @@ function shell(root: HTMLElement, title: string, sub: string, onSkip: () => void
 }
 
 const GENERIC_DEDUCTION: DeductionDef = {
-  title: 'Put It Together', question: 'Which two clues belong together?',
+  title: 'Deduce', question: 'Which two clues belong together?',
   clues: ['A burnt saucepan', 'A cold glass of water', 'Ash that never settles', 'Frost on the statue'], answer: [0, 2],
   insight: 'Heat leaves traces: where there is ash, something burned.',
 };
@@ -31,8 +32,8 @@ export function echoDeduction(root: HTMLElement, key: string): Result {
   return new Promise((resolve) => {
     const picked: number[] = [];
     const status = h('div.muted', {}, 'Tap the two clues that go together.');
-    const btns = d.clues.map((c, i) => h('button.entry', { 'data-clue': i, style: { width: '100%', textAlign: 'left' }, onclick: () => pick(i) }, `◇ ${c}`));
-    const bg = shell(root, 'PUT IT TOGETHER', d.question, () => done(null), h('div', {}, ...btns), status);
+    const btns = d.clues.map((c, i) => h('button.entry', { 'data-clue': i, style: { width: '100%', textAlign: 'left' }, onclick: () => pick(i) }, emblem('eye'), ` ${c}`));
+    const bg = shell(root, 'DEDUCE', d.question, () => done(null), h('div', {}, ...btns), status);
     exposeTestHook('__deductionAnswer', d.answer);
     function pick(i: number) {
       if (picked.includes(i) || picked.length >= 2) return;
@@ -81,7 +82,7 @@ export function resonanceAlign(root: HTMLElement, seed = Date.now()): Result {
     const tapBtn = h('button.btn.primary', { 'data-testid': 'align-tap', style: { width: '100%', marginTop: '8px' }, onclick: () => tap() }, 'Line up ring 1');
     const wrap = h('div', { style: { display: 'flex', justifyContent: 'center' } });
     wrap.append(svg);
-    const bg = shell(root, 'LINE IT UP', 'Line up all three rings.', () => done(null), wrap, status, tapBtn);
+    const bg = shell(root, 'ATTUNE', 'Bring all three rings into alignment.', () => done(null), wrap, status, tapBtn);
     const angleOf = (i: number) => ringAngle((performance.now() - t0) / 1000, rings[i].speed, rings[i].phase);
     exposeTestHook('__alignAngle', () => angleOf(idx));
     const frame = () => {
@@ -96,7 +97,7 @@ export function resonanceAlign(root: HTMLElement, seed = Date.now()): Result {
         (marks[idx].children[1] as SVGCircleElement).setAttribute('fill', '#7ff3ff');
         marks[idx].setAttribute('transform', 'rotate(0 110 110)');
         idx++;
-        if (idx >= rings.length) { status.textContent = '✓ All lined up!'; setTimeout(() => done(true), 700); return; }
+        if (idx >= rings.length) { status.textContent = '✓ Attuned.'; setTimeout(() => done(true), 700); return; }
         tapBtn.textContent = `Line up ring ${idx + 1}`;
       } else {
         misses++;
@@ -119,14 +120,14 @@ export function shadowPursuit(root: HTMLElement, seed = Date.now()): Result {
         const lit = st.lit.some((l) => l[0] === x && l[1] === y);
         const me = st.player[0] === x && st.player[1] === y;
         const it = st.target[0] === x && st.target[1] === y && st.visible;
-        grid.append(h('div', { style: { width: '40px', height: '40px', borderRadius: '8px', display: 'grid', placeItems: 'center', fontSize: '20px', background: lit ? '#5a4a1a' : '#1a1630', border: '1px solid #2a2550' } }, me ? '🐶' : it ? '👁' : lit ? '☀' : ''));
+        grid.append(h('div', { style: { width: '40px', height: '40px', borderRadius: '8px', display: 'grid', placeItems: 'center', fontSize: '20px', background: lit ? '#5a4a1a' : '#1a1630', border: '1px solid #2a2550' } }, me ? emblem('paw') : it ? emblem('eye') : lit ? emblem('sun') : ''));
       }
-      status.textContent = st.outcome === 'caught' ? '✓ Cornered it!' : st.outcome === 'spotted' ? 'Someone spotted you!' : st.outcome === 'lost' ? 'It slipped away.' : `${st.movesLeft} moves left. ${st.visible ? 'You can see it.' : 'It\'s hidden — Mochi follows the scent.'} Avoid the light.`;
+      status.textContent = st.outcome === 'caught' ? '✓ Cornered.' : st.outcome === 'spotted' ? 'Someone spotted you!' : st.outcome === 'lost' ? 'It slipped away.' : `${st.movesLeft} moves left. ${st.visible ? 'You can see it.' : 'It\'s hidden — Mochi follows the scent.'} Avoid the light.`;
     };
     const pad = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 64px)', gap: '6px', justifyContent: 'center' } },
       h('span'), h('button.btn', { 'data-dir': 'up', onclick: () => mv('up') }, '▲'), h('span'),
       h('button.btn', { 'data-dir': 'left', onclick: () => mv('left') }, '◀'), h('button.btn', { 'data-dir': 'down', onclick: () => mv('down') }, '▼'), h('button.btn', { 'data-dir': 'right', onclick: () => mv('right') }, '▶'));
-    const bg = shell(root, 'FOLLOW THE TRAIL', 'Follow it with Mochi. Get right next to it.', () => done(null), grid, status, pad);
+    const bg = shell(root, 'PURSUIT', 'Track it with Mochi. Close the distance.', () => done(null), grid, status, pad);
     exposeTestHook('__pursuit', st);
     draw();
     function mv(d: Dir) {
@@ -162,9 +163,9 @@ export function socialGambit(root: HTMLElement, key: string): Result {
         h('div.muted', {}, `Trust ${st.openness}/${gambitTarget(g)} · Patience ${Math.max(0, st.patience)}`),
         h('div.entry', {}, h('b', { style: { color: sp.color } }, sp.name), r.line),
         h('div.muted', { style: { fontStyle: 'italic' } }, `You notice: ${r.tell}`),
-        ...r.options.map((o, i) => h('button.entry', { 'data-option': i, style: { width: '100%', textAlign: 'left' }, onclick: () => { gambitChoose(g, st, i); draw(); } }, `${o.approach === 'empathy' ? '♡' : o.approach === 'pressure' ? '⚑' : '✧'} ${o.text}`)));
+        ...r.options.map((o, i) => h('button.entry', { 'data-option': i, style: { width: '100%', textAlign: 'left' }, onclick: () => { gambitChoose(g, st, i); draw(); } }, emblem(o.approach === 'empathy' ? 'heart' : o.approach === 'pressure' ? 'fist' : 'eye'), ` ${o.text}`)));
     };
-    const bg = shell(root, 'TALK IT OUT', g.goal, () => done(null), body);
+    const bg = shell(root, 'PERSUADE', g.goal, () => done(null), body);
     exposeTestHook('__gambit', g);
     draw();
     function done(r: boolean | null) { bg.remove(); resolve(r); }

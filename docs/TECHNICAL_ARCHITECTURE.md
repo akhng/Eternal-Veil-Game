@@ -8,7 +8,7 @@ The repository was empty, so there was no existing engine to preserve. Unity, Un
 - **Godot 4**: viable, but its mobile web export and headless testing are weaker for this workflow.
 - **Three.js**: real 3D (toon shading, instancing, particles, glTF), runs on every phone browser, wraps into native apps with Capacitor, and lets every system be unit- and e2e-tested here.
 
-**Risk accepted:** a WebView will not match Unity/Unreal's top-end mobile rendering. Mitigation: the game logic is a pure TypeScript core with no rendering dependency. If a native engine becomes necessary, the rules (battle, four weaknesses, Finds, Fix-It Bench, save format, relationships, story) port as a module or a design reference, and only `src/render` and `src/ui` are replaced.
+**Risk accepted:** a WebView will not match Unity/Unreal's top-end mobile rendering. Mitigation: the game logic is a pure TypeScript core with no rendering dependency. If a native engine becomes necessary, the rules (battle, four weaknesses, Finds, Forge, save format, relationships, story) port as a module or a design reference, and only `src/render` and `src/ui` are replaced.
 
 ## Layers
 ```
@@ -35,7 +35,7 @@ Systems communicate through the `EventBus`. The UI renders from state and calls 
 Player-facing names live only in `src/data` strings and UI labels; ids, flags and type names (e.g. `veil`, `kasumi`, `resonance`, `switchReality`, `fracture`) keep their original names. See `docs/STYLE_GUIDE.md`.
 
 ## Module map (requested → implemented)
-Game state ✅ · World/environment ✅ · Player controller ✅ (2D path map, `systems/map.ts`; tap-to-move retired in D-030) · Exploration ✅ · Encounters ✅ · Battle ✅ · Card registry ✅ · Combos (`synergy.ts`) ✅ · Daydream/Wake up (`switchReality`) ✅ · Enemy AI ✅ (data-driven patterns, phases, winding up, reactions) · Four weaknesses (`weakness.ts`) ✅ · Notebook (`archive.ts`) ✅ · Friends (companions: recruit, active friend, friends in battle, levels) ✅ · Relationships ✅ · Waking up ✅ · Mochi ✅ · Finds (`loot.ts`) ✅ · Inventory/Equipment ✅ · Fix-It Bench (`forge.ts`) ✅ · Quests ✅ (main chain + personal + story quests) · The Lantern ✅ (room banter queue) · Endings ✅ · Narrative ✅ · Save/load ✅ · Audio ✅ (procedural SFX + generative music) · Settings ✅ · Diagnostics ◐ (perf overlay `?debug`).
+Game state ✅ · World/environment ✅ · Player controller ✅ (2D path map, `systems/map.ts`; tap-to-move retired in D-030) · Exploration ✅ · Encounters ✅ · Battle ✅ · Card registry ✅ · Combos (`synergy.ts`) ✅ · Dreamwalk/Return (`switchReality`) ✅ · Enemy AI ✅ (data-driven patterns, phases, winding up, reactions) · Four weaknesses (`weakness.ts`) ✅ · Journal (`archive.ts`) ✅ · Friends (companions: recruit, active friend, friends in battle, levels) ✅ · Relationships ✅ · Waking up ✅ · Mochi ✅ · Finds (`loot.ts`) ✅ · Inventory/Equipment ✅ · Forge (`forge.ts`) ✅ · Quests ✅ (main chain + personal + story quests) · The Lantern ✅ (room banter queue) · Endings ✅ · Narrative ✅ · Save/load ✅ · Audio ✅ (procedural SFX + generative music) · Settings ✅ · Diagnostics ◐ (perf overlay `?debug`).
 
 ## Persistence
 `SaveSystem` stores a checksummed envelope (FNV-1a) in localStorage (Capacitor Preferences later). It keeps a rolling backup of the last good save, recovers from a corrupt primary, migrates versions (v1→v4 implemented and tested), and saves after every meaningful action, on `pagehide` and on `visibilitychange`. The **entire combat state is serialisable**, so a battle interrupted by an app kill resumes exactly.

@@ -2,7 +2,7 @@ import { PACKS } from './packs';
 
 /**
  * Environmental puzzles: a lock in the world whose answer is visible only when you look
- * at it through the other reality (Daydream / Wake up outside combat). Never timed, can be
+ * at it through the other reality (Dreamwalk / Return outside combat). Never timed, can be
  * retried freely, and every reward also has another source.
  */
 export interface PuzzleDef {

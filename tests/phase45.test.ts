@@ -249,7 +249,7 @@ describe('Phase 5 — the Forgotten Realm, the truths, and the endings', () => {
     const secret = opts.find((o) => o.id === 'imperfect_miracle')!;
     expect(secret.available).toBe(false);
     expect(secret.title).toBe('???');
-    expect(secret.missing).toEqual(['All Seven Gifts']);
+    expect(secret.missing).toEqual(['All Seven Virtues']);
     expect(() => s.chooseEnding('imperfect_miracle')).toThrow();
 
     for (const a of ['aspect_hearth', 'aspect_growth', 'aspect_structure', 'aspect_sorrow', 'aspect_truth', 'aspect_time']) applyStoryEffects(s.state, [{ type: 'aspect', id: a }]);

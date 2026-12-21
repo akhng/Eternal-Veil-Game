@@ -9,7 +9,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: string, attrs: Rec
   for (const [k, v] of Object.entries(attrs)) {
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
-    else if (k === 'style' && typeof v === 'object') Object.assign((el as HTMLElement).style, v);
+    else if (k === 'style' && typeof v === 'object') {
+      // Object.assign cannot set custom properties (--x), so those go through setProperty.
+      for (const [sk, sv] of Object.entries(v)) {
+        if (sk.startsWith('--')) (el as HTMLElement).style.setProperty(sk, String(sv));
+        else ((el as HTMLElement).style as any)[sk] = sv;
+      }
+    }
     else if (k === 'html') (el as HTMLElement).innerHTML = v;
     else el.setAttribute(k, v === true ? '' : String(v));
   }

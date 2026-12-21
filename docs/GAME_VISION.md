@@ -5,9 +5,9 @@
 **One line:** a mobile-first RPG about simple, everyday life and the magical Dream beneath it. You battle with memories as cards, win by *understanding* what is really wrong, and your puppy Mochi never leaves your side.
 
 ## Pillars
-1. **Two sides, one story.** Kasumi, an ordinary seaside town (noodle stand, café, market, a busy downtown), and the Dream (seven magical places where forgotten memories end up) are layered over each other. What you do in one changes the other. In battle, **Daydream** and **Wake up** are tactics with a cost, not a backdrop swap.
+1. **Two sides, one story.** Kasumi, an ordinary seaside town (noodle stand, café, market, a busy downtown), and the Dream (seven magical places where forgotten memories end up) are layered over each other. What you do in one changes the other. In battle, **Dreamwalk** and **Return** are tactics with a cost, not a backdrop swap.
 2. **Understanding beats grinding.** The four weaknesses (Obvious, Timing, Secret, The Real Problem) reward looking, asking and trying things. You can **make peace** with a boss instead of just beating them.
-3. **One finger, no admin.** Tap a stop on the map, tap to talk, tap to play a card. Finds are a one-touch decision; the Fix-It Bench runs itself.
+3. **One finger, no admin.** Tap a stop on the map, tap to talk, tap to play a card. Spoils are a one-touch decision; the Forge runs itself.
 4. **People worth knowing.** Town friends, bosses who wake up as real people, and Dream friends with their own boundaries. Romance is optional, implicit and never a mini-game.
 5. **Mochi.** Fluffy, cheeky, food-obsessed, unexpectedly wise. Mochi can never die, never be lost, is never romantic and is present in every ending.
 6. **Plain words.** Everything the player reads is written so a 12-year-old gets it first time (`docs/STYLE_GUIDE.md`).

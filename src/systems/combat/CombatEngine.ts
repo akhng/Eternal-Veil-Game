@@ -145,7 +145,7 @@ export class CombatEngine {
     }
     eng.drawCards(HAND_SIZE);
     eng.checkObservations();
-    eng.log(`${def.name} — ${def.title}. Reality: ${eng.realityName()}.`, 'info');
+    eng.log(`${def.name} — ${def.title}. ${eng.realityName()}.`, 'info');
     return eng;
   }
 
@@ -236,7 +236,7 @@ export class CombatEngine {
     if (reacts && !s.outcome && !wasCancelled) {
       s.enemy.intentCancelled = true;
       s.enemy.statuses.staggered = 1;
-      this.log(`Perfect timing! ${this.def.name} is Dizzy and loses ${this.intentDef().name}.`, 'good');
+      this.log(`Opening! ${this.def.name} is Stunned and loses ${this.intentDef().name}.`, 'good');
       const note = confirmBehaviour(this.game, this.def, this.bus);
       if (note) this.log(note, 'discovery');
     }
@@ -249,7 +249,7 @@ export class CombatEngine {
       if (first) this.game.codex.combos.push(combo.id);
       this.game.stats.combos++;
       s.combosThisBattle.push(combo.id);
-      this.log(`COMBO: ${combo.name}! ${combo.text}${first ? ' (New! Added to your Combo Book)' : ''}`, 'combo');
+      this.log(`COMBO: ${combo.name}! ${combo.text}${first ? ' (New: recorded in your Grimoire)' : ''}`, 'combo');
       this.bus?.emit({ type: 'combo', comboId: combo.id, name: combo.name, firstTime: first });
       this.applyEffects(combo.effects, undefined);
     }
@@ -267,7 +267,7 @@ export class CombatEngine {
     s.enemy.adapted ??= [];
     if (s.enemy.adapted.includes(el) || (s.elementPlays?.[el] ?? 0) < a.threshold) return;
     s.enemy.adapted.push(el);
-    this.log(`${this.def.name} got used to ${ELEMENTS[el].name}: ${a.text} Try something different!`, 'bad');
+    this.log(`${this.def.name} adapts to ${ELEMENTS[el].name}: ${a.text} Change elements.`, 'bad');
     if (a.counterIntent && !s.enemy.queued && this.def.intents[a.counterIntent]) s.enemy.queued = a.counterIntent;
     this.bus?.emit({ type: 'adapted', enemyId: this.def.id, element: el });
   }
@@ -312,18 +312,18 @@ export class CombatEngine {
             s.enemy.delayQueued = true;
             // The postponed intent replaces the next one; a charge already queued is pushed back too.
             s.enemy.queued = s.enemy.intent;
-            this.log(`Not yet! ${intent.name} is pushed to next turn.`, 'good');
+            this.log(`Delayed: ${intent.name} is pushed to next turn.`, 'good');
           }
           break;
         }
         case 'stripBlock':
-          if (s.enemy.block > 0) { this.log(`Broke through ${s.enemy.block} block.`, 'good'); s.enemy.block = 0; }
+          if (s.enemy.block > 0) { this.log(`Shattered ${s.enemy.block} Block.`, 'good'); s.enemy.block = 0; }
           break;
         case 'interrupt': {
           const intent = this.intentDef();
           if (!s.enemy.intentCancelled && intent.tags.some((t) => fx.tags.includes(t))) {
             s.enemy.intentCancelled = true;
-            this.log(`Stopped! ${intent.name} is cancelled.`, 'good');
+            this.log(`Cancelled: ${intent.name}.`, 'good');
           }
           break;
         }
@@ -332,7 +332,7 @@ export class CombatEngine {
         case 'preserve':
           if (this.def.phases.some((p) => p.regenPerTurn)) {
             s.enemy.statuses.preserved = Math.max(s.enemy.statuses.preserved ?? 0, 2);
-            this.log('Paused: it can\'t heal for 2 turns.', 'good');
+            this.log('Sealed: it cannot regenerate for 2 turns.', 'good');
           }
           break;
       }
@@ -371,7 +371,7 @@ export class CombatEngine {
     if (ev.exposes) e.statuses.exposed = Math.max(e.statuses.exposed ?? 0, 1);
     e.hp = Math.max(0, e.hp - dmg);
     this.bus?.emit({ type: 'damage', target: 'enemy', amount: dmg, element, mult });
-    this.log(`Hit for ${dmg}${absorbed ? ` (${absorbed} blocked)` : ''}${mult >= 1.3 ? ' — great match!' : mult < 0.95 ? ' — not very effective' : ''}.`, dmg > 0 ? 'good' : 'info');
+    this.log(`Hit for ${dmg}${absorbed ? ` (${absorbed} blocked)` : ''}${mult >= 1.3 ? ' (Weakness)' : mult < 0.95 ? ' (resisted)' : ''}.`, dmg > 0 ? 'good' : 'info');
     if (e.hp <= 0) this.finish('victory');
     return dmg;
   }
@@ -389,7 +389,7 @@ export class CombatEngine {
     s.reality = s.reality === 'kasumi' ? 'veil' : 'kasumi';
     s.switches++;
     this.game.stats.realitySwitches++;
-    this.log(s.reality === 'veil' ? `You daydream: now you see what it really is. ${this.traits().description}` : `You wake up. ${this.traits().description}`, 'info');
+    this.log(s.reality === 'veil' ? `You Dreamwalk and see its true form. ${this.traits().description}` : `You Return to the waking world. ${this.traits().description}`, 'info');
     this.bus?.emit({ type: 'realitySwitched', reality: s.reality });
     this.checkObservations();
     return true;
@@ -428,7 +428,7 @@ export class CombatEngine {
           this.log(clue.text, 'mochi');
           recordEvidence(this.game, clue.evidence, this.bus);
         } else {
-          this.log('Mochi sniffs out the next two moves.', 'mochi');
+          this.log('Mochi scents its next two moves.', 'mochi');
         }
         break;
       }
@@ -580,15 +580,15 @@ export class CombatEngine {
         this.log(`The heat feeds ${def.name}: +${burn} HP.`, 'bad');
       } else {
         e.hp = Math.max(0, e.hp - burn);
-        this.log(`Heated: ${burn} damage.`, 'good');
+        this.log(`Burning: ${burn} damage.`, 'good');
       }
       e.statuses.burn = burn - 1;
       if (e.hp <= 0) return this.finish('victory');
     }
     const phase = def.phases.find((p) => p.id === e.phase)!;
     if (phase.regenPerTurn) {
-      if ((e.statuses.disrupted ?? 0) > 0) { this.log(`Distracted: ${def.name} forgets to heal.`, 'good'); e.statuses.disrupted!--; }
-      else if (e.regenStopped || (e.statuses.preserved ?? 0) > 0) this.log('Paused: no healing this turn.', 'good');
+      if ((e.statuses.disrupted ?? 0) > 0) { this.log(`Disrupted: ${def.name} fails to regenerate.`, 'good'); e.statuses.disrupted!--; }
+      else if (e.regenStopped || (e.statuses.preserved ?? 0) > 0) this.log('Sealed: no regeneration this turn.', 'good');
       else { e.hp = Math.min(e.maxHp, e.hp + phase.regenPerTurn); this.log(`${def.name} heals ${phase.regenPerTurn}.`, 'bad'); }
     }
     if ((e.statuses.preserved ?? 0) > 0) e.statuses.preserved!--;
@@ -596,7 +596,7 @@ export class CombatEngine {
     // Execute intent.
     const intent = this.intentDef();
     if (e.intentCancelled) {
-      this.log(`${def.name} can't do ${intent.name}!`, 'good');
+      this.log(`${def.name} loses ${intent.name}.`, 'good');
     } else {
       if (intent.damage) {
         let dmg = intent.damage * (this.traits().damageDealtMult ?? 1) * e.damageMult;
@@ -607,7 +607,7 @@ export class CombatEngine {
       }
       if ((intent.block || intent.heal) && (e.statuses.disrupted ?? 0) > 0) {
         e.statuses.disrupted!--;
-        this.log(`Distracted: ${intent.name} fails.`, 'good');
+        this.log(`Disrupted: ${intent.name} fails.`, 'good');
       } else {
         if (intent.block) e.block += intent.block;
         if (intent.heal) e.hp = Math.min(e.maxHp, e.hp + intent.heal);
@@ -647,7 +647,7 @@ export class CombatEngine {
     if (regrowth > 0) {
       s.player.hp = Math.min(s.player.maxHp, s.player.hp + regrowth);
       s.player.statuses!.regrowth = regrowth - 1;
-      this.log(`Recovering: +${regrowth} HP.`, 'good');
+      this.log(`Regenerating: +${regrowth} HP.`, 'good');
     }
     if (s.companion && s.companion.cooldown > 0) s.companion.cooldown--;
     this.drawCards(HAND_SIZE);

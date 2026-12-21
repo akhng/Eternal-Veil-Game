@@ -19,7 +19,7 @@ export function neuralBreach(root: HTMLElement, opts: { length?: number; timeLim
     const nodes = glyphs.map((g, i) => h('button.node', { 'data-node': i, 'aria-label': `node ${i + 1}`, onclick: () => press(i) }, g));
     const bg = h('div.modal-bg.center', { 'data-testid': 'minigame' },
       h('div.sheet.mg', {},
-        h('h2', {}, 'QUICK FIX'),
+        h('h2', {}, 'UNLOCK'),
         h('div.muted', {}, 'Repeat the pattern to fix the problem.'),
         h('div.timer', {}, bar), status, h('div.nodes', {}, ...nodes),
         h('button.btn.ghost', { 'data-testid': 'mg-skip', onclick: () => finish(null) }, 'Skip: just fight'),

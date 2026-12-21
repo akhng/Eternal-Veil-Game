@@ -37,8 +37,8 @@ describe('Eternal Treasure Engine', () => {
     const baton = makeItem('arc_baton', 'uncommon', createRng(1), 't');
     const c = compare(g, baton);
     expect(c.current?.templateId).toBe('street_knuckles');
-    expect(c.lines.join(' ')).toMatch(/Spark damage per card/);
-    expect(c.lines.join(' ')).toMatch(/-1 Warmth/);
+    expect(c.lines.join(' ')).toMatch(/Storm damage per card/);
+    expect(c.lines.join(' ')).toMatch(/-1 Flame/);
   });
 });
 

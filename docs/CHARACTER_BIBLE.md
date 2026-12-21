@@ -3,11 +3,11 @@
 Each character has a distinct silhouette, signature colours and personality. Names and ids follow `docs/STYLE_GUIDE.md`.
 
 ## You — "Ren" (default name)
-An ordinary young person from Lantern Street, addressed without gender. **Silhouette:** spiky dark hair with one cyan streak, oversized navy jacket with bright cyan trim, long pink scarf, white sneakers. **Signature colour:** cyan `#3df2ff`. Your parent hid the seventh of the Seven Gifts, **Family**, in the memory that became Mochi. You do not know it yet.
+An ordinary young person from Lantern Street, addressed without gender. **Silhouette:** spiky dark hair with one cyan streak, oversized navy jacket with bright cyan trim, long pink scarf, white sneakers. **Signature colour:** cyan `#3df2ff`. Your parent hid the seventh of the Seven Virtues, **Family**, in the memory that became Mochi. You do not know it yet.
 
 ## Mochi — always with you (family, never romantic)
 A round, cream-and-caramel puppy with floppy ears, a puff tail and a red collar whose tag glows in the Dream. Mochi is the memory of your childhood dog, folded together with the Gift of **Family** by your parent (revealed in the Land of Lost Things; this also unlocks Ultimate Cuteness). Fluffy, expressive (blinks, squint-smiles, hops, wags faster when happy), cheeky, food-obsessed, occasionally wise, completely loyal.
-- **Abilities:** Lucky Sniff, Puppy Eyes, Cheeky Distraction, Magical Bark, Loyal Guardian, Reality Paws (free Daydream/Wake up), Ultimate Cuteness (locked until later in the story).
+- **Abilities:** Lucky Sniff, Puppy Eyes, Cheeky Distraction, Magical Bark, Loyal Guardian, Reality Paws (free Dreamwalk/Return), Ultimate Cuteness (locked until later in the story).
 - **Arc:** Mochi is not just there to protect you; Mochi teaches you why life is worth living.
 - **Rules (enforced in code and tests):** cannot die, cannot be lost, not targetable, not romanceable, present in every ending.
 

@@ -21,6 +21,11 @@ const BANNED: RegExp[] = [
   /\bupload/i, /\bdownload/i, /\bglitch/i, /\bandroid\b/i, /\baugment/i, /\bnanite/i, /\bcircuit/i, /\bcorporate\b/i,
   /Kasumi-9/, /Aether Dynamics/, /\bResonance\b/, /\b[Tt]he Veil\b/, /\bVeil (side|face|form|realm|world)/,
   /Echo Archive/i, /Origin Fracture/i, /Reality Weaving/i, /\bVolt\b/, /\bVerdance\b/, /\bRadiance\b/,
+  // v3: grown-up tone (docs/STYLE_GUIDE.md). Childish names and the v2 cosy mechanic labels.
+  /\bcocoa\b/i, /marshmallow/i, /\bgeese\b|\bgoose\b/i, /snowman/i, /\bpuddles?\b/i, /\bnaps?\b/i, /\bhugs?\b/i, /\bdais(y|ies)\b/i,
+  /\bgrandpa\b/i, /\bgrandma\b/i, /espresso/i, /\blunch\b/i, /sidewalk/i, /count to ten/i, /daydream/i, /fix-it/i,
+  /sniff hunt/i, /quick fix/i, /talk it out/i, /put it together/i, /line it up/i, /follow the trail/i, /weak spot/i,
+  /the real problem/i, /make peace/i, /growing keepsake/i, /seven gifts/i,
 ];
 
 const TEXT_KEYS = new Set([

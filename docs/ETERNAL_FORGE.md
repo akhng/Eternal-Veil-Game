@@ -1,8 +1,8 @@
-# The Fix-It Bench
+# The Forge
 
 (Was "Eternal Forge"; code: `src/systems/forge.ts`, state `forge`.) It runs **automatically** after every Finds reveal; there is no crafting screen.
 
-## Modes (Journal → Gear & Fix-It)
+## Modes (Journal → Gear & Forge)
 1. **Upgrade my gear** (`adaptive`, default): recycle eligible items, upgrade equipped gear (up to +4), then make recipes.
 2. **Try new recipes** (`discovery`): recycle, make new recipes first, then upgrade.
 3. **Save rare bits** (`collector`): recycle only Common/Uncommon, never spend rare materials (Memory Dust, Cage Pieces).

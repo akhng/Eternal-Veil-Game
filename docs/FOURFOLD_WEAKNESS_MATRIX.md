@@ -1,6 +1,6 @@
 # The Four Weaknesses
 
-(Was "Fourfold Weakness Matrix".) Code: `src/systems/combat/weakness.ts`, data: `src/data/enemies.ts`, Clues: `src/data/evidence.ts`. Every enemy has four weak spots, shown in the 🔍 "What do I know about it?" panel.
+(Was "Fourfold Weakness Matrix".) Code: `src/systems/combat/weakness.ts`, data: `src/data/enemies.ts`, Clues: `src/data/evidence.ts`. Every enemy has four weaknesses, shown in the 🔍 "What do I know about it?" panel.
 
 | Weak spot (code layer) | How it is found | Effect | Example (Park Warden Goose) | Example (Hollow King) |
 |---|---|---|---|---|
@@ -11,12 +11,12 @@
 
 ## Guarantees (tested)
 - Secret and Real Problem stay hidden until earned. The panel shows only leads ("Hidden. Find out more about its past.", "2/3 pieces of its story found.").
-- Battle hints never leak them: `CombatEngine.hitHint()` (💥 GREAT MATCH / 😐 WEAK / 💚 HEALS IT tags) only uses weak spots and resistances the player has already found.
-- Bosses are beatable without any hidden weak spot (balance test).
+- Battle hints never leak them: `CombatEngine.hitHint()` (💥 GREAT MATCH / 😐 WEAK / 💚 HEALS IT tags) only uses weaknesses and resistances the player has already found.
+- Bosses are beatable without any hidden weakness (balance test).
 - Clues are never permanently missable: every Clue has at least one repeatable source; Clues are never removed; bosses you only beat can be challenged again.
 
-## Notebook
-(Was "Echo Archive"; code: `src/systems/archive.ts`, Journal tab `evidence`.) Stores Clues (things seen, conversations, behaviour, places, history, Mochi's finds) with timestamps, what you know about each enemy's four weak spots, encounter/defeat/make-peace counts, "Huh?" moments and **your guesses** (element chips you can mark in the 🔍 panel). Open leads list where they can be found.
+## Journal
+(Was "Echo Archive"; code: `src/systems/archive.ts`, Journal tab `evidence`.) Stores Clues (things seen, conversations, behaviour, places, history, Mochi's finds) with timestamps, what you know about each enemy's four weaknesses, encounter/defeat/make-peace counts, "Huh?" moments and **your guesses** (element chips you can mark in the 🔍 panel). Open leads list where they can be found.
 
 ## Enemy profile schema
 `name, title, realm, tier, maxHp, affinities, realities{tags, resist, damage mults}, phases{pattern, regen, hp thresholds}, intents, weaknesses[surface, behaviour, primary], origin, visualClues, narrativeClues, discoveryConditions, combatObservations, mochiClue, lootTable, reawakening`. A test verifies that every enemy profile is complete.

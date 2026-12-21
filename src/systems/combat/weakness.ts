@@ -31,7 +31,7 @@ export function evaluateHit(
     if (w.reality && w.reality !== reality) continue;
     if (w.layer === 'surface') {
       out.mult *= w.mult;
-      if (setLayer(game, def.id, 'surface', 'confirmed', bus)) out.notes.push(`Found it! ${w.description}`);
+      if (setLayer(game, def.id, 'surface', 'confirmed', bus)) out.notes.push(`Weakness found. ${w.description}`);
     } else if (w.layer === 'primary') {
       const earned = (w.requiresEvidence ?? []).some((e) => game.archive.evidence[e]);
       if (earned) {
@@ -61,7 +61,7 @@ export function behaviourReaction(def: EnemyDef, element: ElementId, reality: Re
 
 export function confirmBehaviour(game: GameState, def: EnemyDef, bus?: EventBus): string | null {
   const w = def.weaknesses.find((x) => x.layer === 'behaviour');
-  if (w && setLayer(game, def.id, 'behaviour', 'confirmed', bus)) return `Good timing! ${w.description}`;
+  if (w && setLayer(game, def.id, 'behaviour', 'confirmed', bus)) return `Opening found. ${w.description}`;
   return null;
 }
 
@@ -77,7 +77,7 @@ export function intelView(game: GameState, def: EnemyDef) {
     primary: {
       state: k.primary,
       text: k.primary === 'confirmed' ? p?.description ?? ''
-        : k.primary === 'suspected' ? (k.anomalies > 0 ? 'Something reacted strangely. Your Notebook may explain why.' : 'You have a lead in your Notebook. Try it out.')
+        : k.primary === 'suspected' ? (k.anomalies > 0 ? 'Something reacted strangely. Your Journal may explain why.' : 'You have a lead in your Journal. Test it.')
         : 'Hidden. Find out more about its past.',
       element: k.primary === 'confirmed' ? p?.element : undefined,
     },

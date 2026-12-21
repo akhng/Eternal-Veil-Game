@@ -1,117 +1,117 @@
-# Style Guide and Name Map (everyday re-theme)
+# Style Guide and Name Map (v3: grown-up tone)
 
-Playtest feedback: *"too many cyberpunk terms in both the story and the game mechanics"* and *"the card battle is not engaging"*. The game is re-themed to **simple, everyday life that players recognise**, with a magical dream world on the other side. This file is the single source of truth for names and tone. Every content file follows it.
+Playtest history:
+1. *"Too many cyberpunk terms"* → re-themed to an ordinary seaside town and a Dream world (v2).
+2. *"The game feels very childish. I want a more adult fantasy style with more description of skills and items that makes sense to the players. Less text and more pictures or symbols."* → **v3 (this file)**.
 
-## The premise in one paragraph
-You live in **Kasumi**, an ordinary seaside town: a high street with paper lanterns, a noodle stand, a café, a park, a market square and, downtown, the glass office of the company behind **ECHO**. ECHO is the app everyone has on their phone. It remembers everything for you (birthdays, photos, where you left your keys), so people slowly forget how to remember. Your parent worked at the ECHO company and has been gone for two years. One night your phone buzzes with a message from their old account, and your puppy **Mochi** leads you through a door into **the Dream**: the world where every forgotten memory ends up. Troubles from everyday life take shape there. Help the people trapped in it wake up.
+**v3 keeps the same town, story and characters**, but the tone grows up: serious names, darker and more mythic language, mature dialogue, and **clear, complete descriptions of every skill and item**. **Mochi stays the playful puppy**: the one source of light comic relief, and the only voice allowed to be silly. This file is the single source of truth for names and tone.
+
+## The premise
+You live in **Kasumi**, a rain-washed seaside town of paper lanterns, narrow streets and old shrines. Downtown stands the glass tower of the company behind **ECHO**, the app on every phone that remembers for people, until they forget how. Your parent worked there and vanished two years ago. One night their dead account sends you a message, and your puppy **Mochi** leads you through a door into **the Dream**: the realm where every forgotten memory goes. Lost grief and old regrets take shape there as monsters and fallen kings. You free the people trapped inside.
 
 ## Tone rules
-- **Plain words.** Write it so a 12-year-old gets it on first read. No technical or sci-fi jargon.
-- **Short.** Dialogue lines ≤ 20 words where possible; at most ~5 lines for an ordinary scene and ~7 for a big moment. Descriptions ≤ 2 short sentences. Card text ≤ 8 words.
-- **Warm and funny.** Keep Mochi's voice: food-obsessed, cheeky, loyal, sometimes wise. Keep the heart of each story beat; just say it simply.
-- **Everyday images.** Coffee, rain, laundry, homework, buses, birthdays, lost keys, a grandparent's recipe, a phone that won't stop buzzing.
-- The protagonist has **no gender** ("you", "kid", "friend", their name). **Lumi** and **Vesper** use **they/them**.
-- Mochi never dies, is never lost and is never romantic. Romance stays optional and implicit.
+- **Grown-up, not childish.** Write for adult players: mythic, melancholy, dry wit. No baby talk, no cutesy food or nursery names, no exclamation spam. The world is serious; Mochi is the exception.
+- **Clear.** Every skill, item and status says exactly what it does, in full words, with the numbers. A player must never guess.
+- **Little text.** The UI shows symbols and numbers; words are for the details view and for dialogue. Dialogue lines ≤ 16 words; ordinary scenes ≤ 4 lines, big moments ≤ 6. Descriptions of places, enemies and clues: 1–2 short sentences.
+- **Mochi** (unchanged): food-obsessed, cheeky, loyal, sometimes wise. Never dies, is never lost, is never romantic, is in every ending.
+- The protagonist has no gender. **Lumi** and **Vesper** use they/them. Romance stays optional and implicit.
 
-## Banned words (in any player-visible text)
-neon, neural, cyber, synapse, megacity, hologram, drone, firmware, protocol, lattice, mainframe, server, algorithm, upload, download, glitch, android, augment, nanite, circuit, corporate, "Kasumi-9", "Aether Dynamics", "Resonance", "the Veil", "Echo Archive", "Origin Fracture", "Reality Weaving". `tests/plainwords.test.ts` scans all player-visible text for these.
+## Banned words (player-visible text)
+- Cyberpunk (v2): neon, neural, cyber, synapse, megacity, hologram, drone, firmware, protocol, lattice, mainframe, server, algorithm, upload, download, glitch, android, augment, nanite, circuit, corporate, "Kasumi-9", "Aether Dynamics", "Resonance", "the Veil", "Echo Archive", "Origin Fracture", "Reality Weaving".
+- Childish (v3): cocoa, marshmallow, goose, snowman, puddle, nap, hug, daisy, grandpa, grandma, espresso, lunch, sidewalk, "count to ten", daydream, "fix-it", "sniff hunt", "quick fix", "talk it out", "put it together", "line it up", "follow the trail", "weak spot", "the real problem", "make peace", "growing keepsake", "seven gifts".
 
-**IDs never change.** Only names, labels and text change: zone/enemy/card/item/flag/evidence/scene ids, conditions, numbers and effects stay exactly the same.
+`tests/plainwords.test.ts` scans all player-visible text for both lists.
 
-## Places
-| id | New name | What it is |
+**IDs never change.** Only names, labels and text. Zone, enemy, card, item, flag, evidence and scene ids, conditions, numbers and effects stay exactly the same.
+
+## Places (ids unchanged)
+| id | Name | What it is |
 |---|---|---|
-| lantern_row | **Lantern Street** | Your street: noodle stand, café, laundromat, lanterns |
-| the_lantern | **The Lantern** | An old closed-down cinema behind the noodle stand; your friends' hideout |
-| synapse_exchange | **Market Square** | Busy market: stalls, a pawnshop, a big clock, the bus station |
-| aether_spire | **Downtown** | Office towers, the ECHO company's glass building, a TV studio |
-| kingdom_of_ash | **The Kingdom of Ash** | Dream: a burnt-out storybook castle |
-| living_forest | **The Whispering Woods** | Dream: a forest where trees remember |
-| shattered_city | **The Upside-Down City** | Dream: streets that fold, stairs to nowhere |
+| lantern_row | **Lantern Street** | Your street: noodle stall, café, shrine steps, lanterns in the rain |
+| the_lantern | **The Lantern** | A shuttered old cinema behind the noodle stall; your company's hideout |
+| synapse_exchange | **Market Square** | Stalls, a pawnshop, the great clock, the bus station |
+| aether_spire | **Downtown** | Glass towers, the ECHO company, a broadcast studio |
+| kingdom_of_ash | **The Kingdom of Ash** | Dream: a burnt citadel where a king feeds his memories to the fire |
+| living_forest | **The Whispering Wood** | Dream: a forest whose trees hold memories |
+| shattered_city | **The Folded City** | Dream: streets that fold over themselves |
 | drowned_kingdom | **The Drowned Palace** | Dream: a palace under a sea of tears |
-| astral_dominion | **The Starlit Stage** | Dream: a sky that is also a stage |
-| frozen_expanse | **The Frozen Clocktower** | Dream: snow where time has stopped |
-| forgotten_realm | **The Land of Lost Things** | Dream: where lost socks, lost names and lost people go |
+| astral_dominion | **The Starlit Stage** | Dream: a night sky that is also a theatre |
+| frozen_expanse | **The Frozen Clocktower** | Dream: a tundra where time has stopped |
+| forgotten_realm | **The Hollow of Lost Things** | Dream: where lost names and lost people go |
 | (world) kasumi / veil | **Awake / the Dream** | The two sides |
 
 ## Mechanics glossary
-| Old | New |
-|---|---|
-| Resonance (card cost / points) | **Energy** (shown as ● pips; never call the volt element "Energy") |
-| Reality Weaving, switch reality | **Daydream** (go to the Dream) / **Wake up** (go back) |
-| Kasumi face / Veil face of a card | **Awake** side / **Dream** side |
-| Evidence | **Clue** |
-| Echo Archive | **Notebook** |
-| Fourfold Weakness: Surface / Behaviour / Primary / Origin | **Obvious / Timing / Secret / The Real Problem** |
-| Origin Fracture action | **Breakthrough** |
-| Resolution, "resolve" a boss | **Make peace** (they calm down and wake up) |
-| Reawakening | **Waking up**: the boss wakes up as a real person in town |
-| Combo, Resonance Codex | **Combo**, **Combo Book** |
-| Loot / Adventure / Auto-Forge / Preserve | **Finds** / **Use it** / **Recycle** / **Keep safe** |
-| Eternal Forge | **The Fix-It Bench** |
-| Identity Matrix, archetype | **Personality**, **personality type** |
-| Living Treasure | **Growing keepsake** |
-| Primordial aspects | **The Seven Gifts**: hearth=Warmth, growth=Growth, structure=Shelter, sorrow=Tears, truth=Honesty, time=Patience, kinship=Family |
-| Mini-games: neuralBreach / mochiDiscovery / echoDeduction / resonanceAlign / shadowPursuit / socialGambit | **Quick Fix** / **Sniff Hunt** / **Put It Together** / **Line It Up** / **Follow the Trail** / **Talk It Out** |
-| ECHO, Aether Dynamics | **ECHO** (the app), **the ECHO company** |
+| Code id | v3 name | Symbol |
+|---|---|---|
+| resonance (card cost) | **Energy** | ◆ pips |
+| switchReality | **Dreamwalk** (into the Dream) / **Return** (back to waking) | ☾ / ☀ |
+| evidence | **Clue** | eye |
+| archive | **Journal** | book |
+| weakness layers surface / behaviour / primary / origin | **Weakness / Opening / Hidden Weakness / Root** | |
+| fracture | **Breakthrough** | |
+| resolve | **Release** (free them from the Dream; they wake as a person in town) | |
+| codex / combos | **Grimoire** / **Combos** | |
+| loot: adventure / forge / preserve | **Spoils**: **Take** / **Salvage** / **Keep** | |
+| forge | **The Forge** | anvil |
+| identity, archetype | **Disposition**, **Path** | |
+| living treasure | **Awakening relic** (grows stronger as you use it) | |
+| aspects | **The Seven Virtues**: hearth=Warmth, growth=Growth, structure=Resolve, sorrow=Grief, truth=Truth, time=Patience, kinship=Kinship | |
+| mini-games neuralBreach / mochiDiscovery / echoDeduction / resonanceAlign / shadowPursuit / socialGambit | **Unlock / Mochi's Hunt / Deduce / Attune / Pursuit / Persuade** | |
 
 ## Elements (ids unchanged)
-| id | Name | Glyph | Everyday idea |
+| id | Name | Glyph | Idea |
 |---|---|---|---|
-| ember | **Warmth** | ☕ | hot drinks, sunshine, a hug, cooking |
-| frost | **Calm** | 🧊 | deep breaths, cold water, ice packs, quiet patience |
-| volt | **Spark** | ⚡ | alarm clocks, coffee, music, a sudden shout, a bright idea |
-| verdance | **Growth** | 🌱 | plants, gardens, learning, healing |
-| void | **Quiet** | 🌙 | naps, silence, switching off, letting go |
-| radiance | **Joy** | ☀️ | laughter, honesty, a bright idea, the truth |
-| blood | **Kindness** | ❤️ | helping, sharing, giving something up for someone |
-| aether | **Patience** | ⏳ | waiting, counting to ten, "not yet" |
+| ember | **Flame** | 🔥 | fire, anger, passion |
+| frost | **Frost** | ❄ | stillness, control, cold resolve |
+| volt | **Storm** | ⚡ | lightning, speed, shock |
+| verdance | **Wild** | 🌿 | growth, healing, roots |
+| void | **Shadow** | 🌙 | silence, absence, forgetting |
+| radiance | **Light** | ☀ | truth, revelation |
+| blood | **Blood** | 🩸 | sacrifice, vitality, bonds |
+| aether | **Time** | ⏳ | delay, foresight, memory |
 
-## Statuses
-burn → **Heated** (takes damage each turn) · chill → **Chilly** (hits softer) · exposed → **Off guard** (takes extra damage) · staggered → **Dizzy** (loses its move) · disrupted → **Distracted** (its next block/heal fails) · regrowth → **Recovering** (you heal each turn) · preserve → **Pause** (stops it healing)
+## Statuses (code id → name: what it does)
+- burn → **Burning**: takes N damage at the start of its turn, then N goes down by 1.
+- chill → **Chilled**: its next attack deals 25% less damage.
+- exposed → **Exposed**: the next hit that lands deals 25% more damage.
+- staggered → **Stunned**: it loses its current move.
+- disrupted → **Disrupted**: its next block, heal or regeneration fails.
+- preserved → **Sealed**: it cannot regenerate.
+- regrowth → **Regenerating**: you heal N at the start of your turn, then N goes down by 1.
 
 ## Enemies (ids unchanged)
-In **Awake** an enemy looks like an everyday nuisance; in **the Dream** you see what it really is.
 | id | Name | Awake / Dream |
 |---|---|---|
-| kr7_warden | **The Park Warden Goose** | A huge angry goose guarding the bins / a scared little ash-sprite stuck inside a goose costume |
-| hollow_king | **The Hollow King** | A shadow in a cardboard crown / a king of ash who burns his memories to keep warm |
-| memory_broker | **The Pawnbroker** | Buys people's old photos and keepsakes / a shade wearing everyone else's memories |
-| thornling | **Bramble Pup** | A stray dog tangled in weeds / a wolf of thorns |
-| mother_of_roots | **The Mother of Roots** | — / a giant tree holding the woods still |
-| glitch_sentinel | **The Roadworks Golem** | Cones and barriers that keep moving / a golem that folds streets |
-| architect | **The Architect** | — / a builder who keeps rebuilding the same lost train station |
-| tide_wraith | **Weeping Puddle** | A puddle that never dries / a crying ghost of water |
-| drowned_empress | **The Drowned Empress** | — / a queen who flooded her palace so no one would see her cry |
-| star_moth | **Spotlight Moth** | A moth that won't leave the porch light / a moth made of stage lights |
-| the_starborn | **The Starborn** | — / a star who never wanted the show to end |
-| rime_sentinel | **Snowman Sentry** | A snowman that's still there in summer / a frozen guard |
-| eternal_witness | **The Clock Watcher** | — / a figure of ice that won't let one moment end |
-| echo_shade | **Echo Shadow** | A phone notification that won't go away / someone the app erased |
-| echo_prime | **ECHO** | The app's glowing face on every screen / a scared child holding every memory it took |
+| kr7_warden | **The Iron Warden** | A rusted park-gate statue that walks at night / an ash-sprite chained inside it |
+| hollow_king | **The Hollow King** | A shadow in a broken crown / a king who burns his memories to stay warm |
+| memory_broker | **The Pawnbroker** | Buys people's keepsakes cheap / a shade wearing stolen memories |
+| thornling | **Thornhound** | A stray tangled in brambles / a wolf of thorns |
+| mother_of_roots | **The Mother of Roots** | — / a great tree holding the wood still |
+| glitch_sentinel | **The Barrier Golem** | Barriers that move when no one watches / a golem that folds streets |
+| architect | **The Architect** | — / a builder who rebuilds the same lost station forever |
+| tide_wraith | **The Weeping Tide** | Water that never drains / a drowned, grieving wraith |
+| drowned_empress | **The Drowned Empress** | — / a queen who flooded her palace so no one would see her weep |
+| star_moth | **Limelight Moth** | A moth that will not leave the stage lights / a moth made of spotlights |
+| the_starborn | **The Starborn** | — / a star who never let the show end |
+| rime_sentinel | **Rime Sentinel** | A frost figure that never melts / a frozen guard |
+| eternal_witness | **The Eternal Witness** | — / an ice figure that will not let one moment end |
+| echo_shade | **Echo Shade** | A notification that will not go away / someone the app erased |
+| echo_prime | **ECHO** | The app's face on every screen / a frightened child holding every memory it took |
 
 ## People (ids unchanged)
-| id | Name | Who |
-|---|---|---|
-| gentleman | **The Gentleman** | Owner of Café Ember & Thread (was the Hollow King) |
-| botanist | **Ivy Sato** | Runs a small plant shop (was the Mother of Roots) |
-| engineer | **Itsuki Mori** | Train driver at the station (was the Architect) |
-| heiress | **Mirei Tsukishiro** | Lives in the big house on the hill (was the Drowned Empress) |
-| influencer | **Lumi** (they/them) | A video streamer (was the Starborn) |
-| timekeeper | **Kenji Okabe** | Fixes watches in a tiny shop (was the Clock Watcher) |
-| hama | **Old Hama** | Noodle-stand owner |
-| seraphine, elara, kael, nerissa, orion, isolde, vesper | (names unchanged) | Dream friends. Keep their stories; say them simply |
-| parent | **Your parent** | Worked at the ECHO company |
+gentleman **The Gentleman** (café owner) · botanist **Ivy Sato** (plant shop) · engineer **Itsuki Mori** (train driver) · heiress **Mirei Tsukishiro** (the house on the hill) · influencer **Lumi** (streamer, they/them) · timekeeper **Kenji Okabe** (watch repairer) · hama **Old Hama** (noodle stall). Dream companions (Seraphine, Elara, Kael, Nerissa, Orion, Isolde, Vesper) keep their names. Your parent worked at the ECHO company.
 
-## Writing card and ability text
-- Use the element **glyph or name**: "Deal 6 🌱 damage. Heal 3." or "Deal 6 Growth damage. Heal 3." Never the old names (Ember, Frost, Volt, Void, Verdance, Radiance, Blood, Aether).
-- Use the new status names: "Heated 2", "Off guard", "Dizzy", "Recovering 3".
-- Keep every number exactly as the effects say: text must match what the card does.
-- Card **names** become everyday or cosy: "Hot Cocoa", "Deep Breath", "Alarm Clock", "Big Hug", "Power Nap", "Tell the Truth".
-- Card **memory/origin** flavour: one short everyday sentence ("Grandma always made this when it rained.").
+## Writing skills (cards, companion abilities, Mochi abilities)
+- **Name:** one or two grown-up words. Fantasy or martial, never cosy: *Searing Brand*, *Still Water*, *Thunderclap*, *Bloodprice*, *Dawn Verdict*, *Hour Fold*.
+- **Face text = the full description**, shown when the player inspects the card. One or two plain sentences, every number spelled out, every status explained the first time, e.g. *"Deal 6 Flame damage and apply 2 Burning (it takes 2 damage at the start of its turn, then 1)."* It must match the effects exactly. Write each side (Awake / Dream) from that side's own effects.
+- **memory / origin:** one short, adult line of flavour.
+
+## Writing items
+- **Name:** grown-up object names: *Iron Ladle*, *Oilskin Coat*, *Signal Whistle*, *Mourning Ring*.
+- **description:** first what it does in full words (stats, numbers, when it triggers), then at most one short flavour sentence.
 
 ## How to work on content files
-1. Change only strings the player reads (names, titles, subtitles, labels, lines, descriptions, bios, text, sources, clues, pitches, flavour).
-2. Never change ids, keys, flags, conditions, numbers, effects, tags (enemy `tags` are mechanic keys), `theme`, travel targets or speaker ids.
-3. Shorten while you rewrite: fewer, shorter dialogue lines. You may delete a dialogue line, but keep any line that carries `effects` and keep at least one line per scene.
-4. Run `npx tsc --noEmit` and `npx vitest run tests/plainwords.test.ts -t "<pack id>"` until it passes. Run `npx vitest run` before finishing; if a test asserts old wording, tell the lead instead of editing someone else's file.
+1. Change only strings the player reads (names, titles, subtitles, labels, lines, descriptions, bios, text, sources, clues, pitches, flavour, relationship memory lines).
+2. Never change ids, keys, flags, conditions, numbers, effects, enemy `tags`, `theme`, travel targets or speaker ids.
+3. Shorten while you rewrite. You may delete a dialogue line, but keep any line that carries `effects`, and keep at least one line per scene.
+4. Run `npx tsc --noEmit` and `npx vitest run tests/plainwords.test.ts -t "<pack id>"` until it passes, then `npx vitest run`. If a test asserts old wording, report it instead of editing tests.

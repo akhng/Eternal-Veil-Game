@@ -32,57 +32,80 @@ import { equip } from '../systems/equipment';
 import { isProtected } from '../systems/forge';
 import { EQUIP_SLOTS } from '../core/types';
 import { knowledge } from '../core/state';
+import { emblem, roman, ELEMENT_EMBLEM, POI_EMBLEM, SLOT_EMBLEM, type EmblemId } from './emblems';
 
-const portraitOf = (id: string): string | undefined => PORTRAIT[id] ?? SPEAKERS[id]?.portrait;
-const PORTRAIT: Record<string, string> = { mochi: '🐶', you: '✦', hama: '🍜', kr7: '🤖', wisp: '🔥', king: '👑', gentleman: '☕' };
-const POI_ICON: Record<PoiDef['kind'], string> = { evidence: '🔍', encounter: '⚠', portal: '◈', npc: '💬', discovery: '🐾', boss: '👑', puzzle: '✧' };
-const POI_COLOR: Record<PoiDef['kind'], string> = { evidence: '#7fe6ff', encounter: '#ff4a6a', portal: '#c9a7ff', npc: '#ffd36a', discovery: '#ffb36a', boss: '#ff6a1f', puzzle: '#9bffd0' };
-const MG_LABEL: Record<MinigameId, string> = { neuralBreach: 'Quick Fix', mochiDiscovery: 'Sniff Hunt', echoDeduction: 'Put It Together', resonanceAlign: 'Line It Up', shadowPursuit: 'Follow the Trail', socialGambit: 'Talk It Out' };
-const LAYER_NAME = { surface: 'obvious', behaviour: 'timing', primary: 'secret', origin: 'real' } as const;
+/** Map stops show at most three words under their card: the picture carries the rest. */
+function shortName(label: string): string {
+  const w = label.replace(/^the\s+/i, '').split(/\s+/);
+  return w.length <= 3 ? label : w.slice(0, 3).join(' ') + '…';
+}
 
-export const STATUS_UI: Record<StatusId, [string, string]> = {
-  burn: ['🔥', 'Heated'], chill: ['🧊', 'Chilly'], exposed: ['🎯', 'Off guard'], staggered: ['💫', 'Dizzy'],
-  disrupted: ['❓', 'Distracted'], preserved: ['⏸', 'Paused'], regrowth: ['🌱', 'Recovering'],
+/** Speaker portraits are emblems in a small tarot frame; unknown speakers get a mask. */
+const PORTRAIT: Record<string, EmblemId> = { mochi: 'paw', you: 'star', hama: 'cup', kr7: 'gear', wisp: 'flame', king: 'crown', gentleman: 'flame', narrator: 'book' };
+const portraitOf = (id: string): EmblemId => PORTRAIT[id] ?? 'mask';
+const POI_COLOR: Record<PoiDef['kind'], string> = { evidence: '#8fc7d8', encounter: '#d0504f', portal: '#a58bd0', npc: '#d9b66a', discovery: '#c98f5a', boss: '#e0533a', puzzle: '#7fbf9f' };
+const MG_LABEL: Record<MinigameId, string> = { neuralBreach: 'Unlock', mochiDiscovery: 'Mochi\'s Hunt', echoDeduction: 'Deduce', resonanceAlign: 'Attune', shadowPursuit: 'Pursuit', socialGambit: 'Persuade' };
+const LAYER_NAME = { surface: 'Weakness', behaviour: 'Opening', primary: 'Hidden Weakness', origin: 'Root' } as const;
+
+export const STATUS_UI: Record<StatusId, [EmblemId, string]> = {
+  burn: ['flame', 'Burning'], chill: ['frost', 'Chilled'], exposed: ['target', 'Exposed'], staggered: ['spiral', 'Stunned'],
+  disrupted: ['broken', 'Disrupted'], preserved: ['seal', 'Sealed'], regrowth: ['sprout', 'Regenerating'],
 };
+/** One-line rules for each status, shown when a status chip is tapped and in card details. */
+export const STATUS_RULE: Record<StatusId, string> = {
+  burn: 'At the start of its turn it takes damage equal to its Burning, then Burning drops by 1.',
+  chill: 'Each stack makes its next attack deal 25% less damage.',
+  exposed: 'The next hit that gets through deals 25% more damage. One stack is spent per hit.',
+  staggered: 'It loses its current move and takes 25% more damage until its turn ends.',
+  disrupted: 'Its next Block or heal fails, and it skips one round of regeneration.',
+  preserved: 'It cannot regenerate. One stack wears off each turn.',
+  regrowth: 'Heal that much at the start of your turn, then it drops by 1.',
+}
 
-/** Icon-first summary of what a card does: the first token is the headline (shown big). */
-export function effectIcons(effects: Effect[]): string[] {
-  const out: string[] = [];
+/** Symbol-first summary of what a card does: [emblem, number]. The first part is the headline (shown big). */
+export function effectParts(effects: Effect[]): [EmblemId, string][] {
+  const out: [EmblemId, string][] = [];
   for (const e of effects) {
     switch (e.kind) {
-      case 'damage': out.push(`👊${e.amount}${e.drain ? '🩹' : ''}`); break;
-      case 'block': out.push(`🛡${e.amount}`); break;
-      case 'heal': out.push(`💚${e.amount}`); break;
-      case 'status': out.push(`${STATUS_UI[e.status]?.[0] ?? '•'}${e.stacks > 1 ? e.stacks : ''}`); break;
-      case 'stripBlock': out.push('🔨'); break;
-      case 'interrupt': out.push('✋'); break;
-      case 'resonance': out.push(`+${e.amount}●`); break;
-      case 'draw': out.push(`🃏${e.amount}`); break;
-      case 'preserve': out.push('⏸'); break;
-      case 'selfDamage': out.push(`-${e.amount}❤️`); break;
-      case 'reveal': out.push('👀'); break;
-      case 'delay': out.push('⏳'); break;
+      case 'damage': out.push(['sword', String(e.amount)]); if (e.drain) out.push(['blood', '']); break;
+      case 'block': out.push(['shield', String(e.amount)]); break;
+      case 'heal': out.push(['heart', String(e.amount)]); break;
+      case 'status': out.push([STATUS_UI[e.status]?.[0] ?? 'star', e.stacks > 1 ? String(e.stacks) : '']); break;
+      case 'stripBlock': out.push(['hammer', '']); break;
+      case 'interrupt': out.push(['stop', '']); break;
+      case 'resonance': out.push(['energy', `+${e.amount}`]); break;
+      case 'draw': out.push(['draw', String(e.amount)]); break;
+      case 'preserve': out.push(['seal', '']); break;
+      case 'selfDamage': out.push(['hp_loss', `-${e.amount}`]); break;
+      case 'reveal': out.push(['eye', String(e.turns)]); break;
+      case 'delay': out.push(['time', '']); break;
     }
   }
   return out;
 }
-
-/** Plain-words summary of effects, for loot and detail views. */
+/** An element's emblem in its own colour, with its name for screen readers. */
+export function elIcon(el: ElementId, withName = false): HTMLElement {
+  return h('span.el-ico.el-' + el, { style: { color: ELEMENTS[el].color }, title: ELEMENTS[el].name, 'aria-label': ELEMENTS[el].name }, emblem(ELEMENT_EMBLEM[el] ?? 'star'), withName ? ` ${ELEMENTS[el].name}` : null);
+}
+/** An emblem followed by a number, used everywhere a value is shown. */
+export function fx(id: EmblemId, n = '', cls = ''): HTMLElement {
+  return h('span.fxp' + (cls ? '.' + cls : ''), {}, emblem(id), n ? h('b', {}, n) : null);
+}
 export function brief(effects: Effect[]): string {
   return effects.map((e) => {
     switch (e.kind) {
-      case 'damage': return `${e.amount} damage${e.vsTag ? ` (x${e.vsTag.mult} vs ${e.vsTag.tag})` : ''}`;
+      case 'damage': return `${e.amount} damage${e.vsTag ? ` (x${e.vsTag.mult} against ${e.vsTag.tag === 'cybernetic' ? 'machines' : e.vsTag.tag})` : ''}`;
       case 'block': return `block ${e.amount}`;
       case 'heal': return `heal ${e.amount}`;
       case 'status': return `${STATUS_UI[e.status]?.[1] ?? e.status} ${e.stacks}`;
-      case 'stripBlock': return 'break block';
-      case 'interrupt': return 'stop a move';
+      case 'stripBlock': return 'remove its Block';
+      case 'interrupt': return 'cancel its move';
       case 'resonance': return `+${e.amount} energy`;
       case 'draw': return `draw ${e.amount}`;
-      case 'preserve': return 'pause healing';
+      case 'preserve': return 'seal (no healing)';
       case 'selfDamage': return `lose ${e.amount} HP`;
       case 'reveal': return `see ${e.turns} moves ahead`;
-      case 'delay': return 'push its move back';
+      case 'delay': return 'delay its move';
     }
   }).join(' · ');
 }
@@ -113,10 +136,10 @@ export class UI {
     r.renderer.domElement.addEventListener('pointerup', (e) => this.onTap(e));
     session.bus.on((e) => {
       switch (e.type) {
-        case 'evidence': this.toast(`📒 New clue: ${e.title}`, 'discovery'); this.audio.sfx('discovery'); break;
-        case 'weakness': this.toast(`💡 ${ENEMIES[e.enemyId].name}: you found its ${LAYER_NAME[e.layer as keyof typeof LAYER_NAME] ?? e.layer} weakness!`, 'discovery'); break;
+        case 'evidence': this.toast(`Clue: ${e.title}`, 'discovery'); this.audio.sfx('discovery'); break;
+        case 'weakness': this.toast(`${ENEMIES[e.enemyId].name}: ${LAYER_NAME[e.layer as keyof typeof LAYER_NAME] ?? e.layer} found`, 'discovery'); break;
         case 'combo': this.comboPop(e.name, e.firstTime); this.audio.sfx('combo'); break;
-        case 'evolution': this.toast(`⭐ ${CARDS[e.from].name} grew into ${CARDS[e.to].name}!`, 'combo'); break;
+        case 'evolution': this.toast(`${CARDS[e.from].name} evolves into ${CARDS[e.to].name}`, 'combo'); break;
         case 'damage':
           if (e.target === 'enemy' && e.amount > 0) {
             const maxHp = this.session.combat?.s.enemy.maxHp ?? 100;
@@ -137,10 +160,10 @@ export class UI {
           break;
         case 'mochi': this.r.react('mochi', e.ability === 'magical_bark' ? 'bark' : 'happy'); this.audio.sfx('bark'); break;
         case 'phase': if (e.text) this.toast(e.text, 'combo'); break;
-        case 'adapted': this.toast(`🙅 ${ENEMIES[e.enemyId].name} got used to ${ELEMENTS[e.element as ElementId].glyph} ${ELEMENTS[e.element as ElementId].name}. Mix it up!`, 'info'); break;
+        case 'adapted': this.toast(`${ENEMIES[e.enemyId].name} now resists ${ELEMENTS[e.element as ElementId].name}. Change elements.`, 'info'); break;
         case 'companion': this.r.react('companion', 'cast'); if (e.combo) this.comboPop(e.ability, false); this.audio.sfx('combo'); break;
-        case 'living': this.toast(`🌱 ${e.text ?? `${e.name} grew`}`, 'combo'); break;
-        case 'aspect': this.toast(`🎁 You found one of the Seven Gifts`, 'combo'); this.audio.sfx('legendary'); break;
+        case 'living': this.toast(e.text ?? `${e.name} awakens further`, 'combo'); break;
+        case 'aspect': this.toast('A Virtue is restored', 'combo'); this.audio.sfx('legendary'); break;
         case 'saved': break;
       }
     });
@@ -165,7 +188,7 @@ export class UI {
       h('div.menu', {},
         hasSave ? h('button.btn.primary', { 'data-testid': 'continue', onclick: () => { this.audio.unlock(); el.remove(); this.enterGame(); } }, 'Continue') : null,
         h('button.btn' + (hasSave ? '.ghost' : '.primary'), { 'data-testid': 'new-game', onclick: () => { this.audio.unlock(); el.remove(); this.session.newGame(); this.enterGame(); } }, hasSave ? 'New Game' : 'Begin'),
-        h('div.muted', { style: { textAlign: 'center', fontSize: '12px' } }, 'v1.1 · Pick your path on the map. Tap a stop to go there.'),
+        h('div.muted', { style: { textAlign: 'center', fontSize: '12px' } }, 'v1.2 · Choose a card on the map to travel. Hold any card to read it.'),
       ));
     this.$.overlay.append(el);
     if (this.session.recovered) this.toast('Your last save was damaged — recovered from backup.', 'discovery');
@@ -226,7 +249,7 @@ export class UI {
     // boss (the goal) is always in view; very tall maps scroll.
     const nRows = m.rows.length;
     const TOP = Math.max(150, this.$.hud.getBoundingClientRect().bottom + 44), BOTTOM = 130, MARGIN = 50;
-    const ROW_H = Math.max(84, Math.min(124, (window.innerHeight - TOP - BOTTOM - 40) / Math.max(1, nRows)));
+    const ROW_H = Math.max(96, Math.min(130, (window.innerHeight - TOP - BOTTOM - 40) / Math.max(1, nRows)));
     const H = TOP + nRows * ROW_H + BOTTOM + 40;
     const pos = (row: number, u: number) => ({ x: MARGIN + u * (W - 2 * MARGIN), y: TOP + (nRows - 1 - row) * ROW_H + 20 });
     const start = { x: W / 2, y: TOP + nRows * ROW_H + 20 };
@@ -252,21 +275,24 @@ export class UI {
       const open = reachable(st, m, id);
       const seen = visitedPoi(st, id);
       const cls = `.map-node.k-${poi.kind}${extra}${seen ? '.visited' : ''}${open ? '' : '.locked'}${id === sug ? '.suggested' : ''}${id === cur ? '.here' : ''}`;
-      return h('button' + cls, {
+      const b = h('button' + cls, {
         'data-poi': id, 'aria-label': `${poi.label}${open ? '' : ' (locked)'}`,
-        style: { left: `${at.x}px`, top: `${at.y}px`, '--c': POI_COLOR[poi.kind] } as any,
         onclick: () => { if (this.busy || this.$.overlay.childElementCount) return; this.audio.unlock(); this.goInteract(id); },
       },
-      h('span.ico', {}, poi.travel ? (isBack(poi) ? '↩' : '🚪') : POI_ICON[poi.kind]),
-      h('span.lbl', {}, poi.label),
-      id === sug ? h('span.star', {}, '⭐') : null,
-      id === cur ? h('span.you', {}, '🐶') : null,
-      seen && !poi.repeatable ? h('span.tick', {}, '✓') : null);
+      h('span.tcard', {}, emblem(poi.travel ? (isBack(poi) ? 'arch_back' : 'door') : (POI_EMBLEM[poi.kind] ?? 'star') as EmblemId)),
+      h('span.lbl', {}, shortName(poi.label)),
+      !open ? h('span.badge-lock', {}, emblem('lock')) : null,
+      id === sug ? h('span.star', {}, emblem('star')) : null,
+      id === cur ? h('span.you', {}, emblem('paw')) : null,
+      seen && !poi.repeatable ? h('span.tick', {}, emblem('check')) : null);
+      b.style.setProperty('--c', POI_COLOR[poi.kind]);
+      b.style.left = `${at.x}px`; b.style.top = `${at.y}px`;
+      return b;
     };
     const isBack = (p: PoiDef) => m.back.some((b) => b.id === p.id);
     for (const n of m.rows.flat()) inner.append(node(n.id, n.poi, P.get(n.id)!, n.band === 'top' ? '.top' : ''));
     for (const n of m.back) inner.append(node(n.id, n.poi, P.get(n.id)!, '.back'));
-    inner.append(h('div.map-start' + (cur ? '' : '.here'), { style: { left: `${start.x}px`, top: `${start.y}px` } }, h('span.ico', {}, '🏁'), h('span.lbl', {}, 'Way in'), cur ? null : h('span.you', {}, '🐶')));
+    inner.append(h('div.map-start' + (cur ? '' : '.here'), { style: { left: `${start.x}px`, top: `${start.y}px` } }, h('span.tcard', {}, emblem('flag')), h('span.lbl', {}, 'Way in'), cur ? null : h('span.you', {}, emblem('paw'))));
     root.append(inner);
     // Keep the player's spot (or the suggested stop) in view.
     const focus = P.get(cur ?? sug ?? '') ?? start;
@@ -282,10 +308,10 @@ export class UI {
       h('div.where.panel', {},
         h('div.zone', { 'data-testid': 'zone-name' }, zone.name),
         h('div.sub', {}, zone.subtitle),
-        h('div.objective', { 'data-testid': 'objective' }, h('span', {}, '🎯'), h('span', {}, h('b', {}, 'Goal: '), currentObjective(st)))),
+        h('div.objective', { 'data-testid': 'objective' }, emblem('compass'), h('span', {}, currentObjective(st)))),
       h('div.icons', {},
-        h('button.icon-btn.panel', { 'aria-label': 'Journal', 'data-testid': 'open-journal', onclick: () => this.openJournal() }, '📖', h('span.badge', {}, String(evidenceCount))),
-        h('button.icon-btn.panel', { 'aria-label': 'Settings', 'data-testid': 'open-settings', onclick: () => this.openSettings() }, '⚙')),
+        h('button.icon-btn.panel', { 'aria-label': 'Journal', 'data-testid': 'open-journal', onclick: () => this.openJournal() }, emblem('book'), h('span.badge', {}, String(evidenceCount))),
+        h('button.icon-btn.panel', { 'aria-label': 'Settings', 'data-testid': 'open-settings', onclick: () => this.openSettings() }, emblem('gear'))),
     );
   }
 
@@ -311,7 +337,7 @@ export class UI {
     const m = buildMap(this.session.state);
     if (!reachable(this.session.state, m, poiId)) {
       this.audio.sfx('tap');
-      this.toast('🔒 Not yet: visit a stop below it that has a line leading here.', 'info');
+      this.toast('Sealed. Reach it by a path from below.', 'info');
       return;
     }
     // Hop along the map: the 3D backdrop follows to the spot, then the stop plays.
@@ -345,7 +371,7 @@ export class UI {
     this.lastBubble = performance.now();
     clear(this.$.bubble);
     this.$.bubble.className = 'panel';
-    this.$.bubble.append(h('span.face', {}, '🐶'), h('span', {}, text));
+    this.$.bubble.append(h('span.face', {}, emblem('paw')), h('span', {}, text));
     this.$.bubble.style.opacity = '1';
     clearTimeout(this.bubbleTimer);
     this.bubbleTimer = window.setTimeout(() => (this.$.bubble.style.opacity = '0'), 6000);
@@ -451,13 +477,13 @@ export class UI {
       const status = h('div.muted', {}, 'Set the dials. Nothing here is timed.');
       const draw = () => {
         clear(view);
-        view.append(h('b', {}, lens === 'kasumi' ? '☀️ What you see awake' : '💭 What you see in the Dream'), lens === 'kasumi' ? def.kasumiView : def.veilView);
+        view.append(h('b', {}, lens === 'kasumi' ? 'Awake' : 'In the Dream'), lens === 'kasumi' ? def.kasumiView : def.veilView);
         clear(dials);
         def.dials.forEach((d, i) => dials.append(h('button.btn', { 'data-dial': i, style: { minWidth: '56px', fontSize: '22px' }, onclick: () => { setting[i] = (setting[i] + 1) % d.length; this.audio.sfx('tap'); draw(); } }, d[setting[i]])));
       };
       const bg = h('div.modal-bg.center', { 'data-testid': 'puzzle' },
         h('div.sheet', {}, h('h2', {}, def.title), view,
-          h('button.btn.ghost', { 'data-testid': 'puzzle-lens', style: { width: '100%' }, onclick: () => { lens = lens === 'kasumi' ? 'veil' : 'kasumi'; this.flash(lens); this.audio.sfx('switch'); draw(); } }, '💭 Daydream (look at it the other way)'),
+          h('button.btn.ghost', { 'data-testid': 'puzzle-lens', style: { width: '100%' }, onclick: () => { lens = lens === 'kasumi' ? 'veil' : 'kasumi'; this.flash(lens); this.audio.sfx('switch'); draw(); } }, emblem('moon'), ' Dreamwalk / Return'),
           dials, status,
           h('div.row', {},
             h('button.btn.primary', { 'data-testid': 'puzzle-try', onclick: () => {
@@ -487,9 +513,9 @@ export class UI {
         const line = sc.lines[i];
         const sp = SPEAKERS[line.speaker] ?? { name: line.speaker, color: '#fff' };
         clear(box);
-        if (portraitOf(line.speaker)) box.append(h('div.portrait', {}, portraitOf(line.speaker)!));
+        if (line.speaker !== 'narrator') box.append(h('div.portrait.tcard', {}, emblem(portraitOf(line.speaker))));
         if (sp.name) box.append(h('div.who', { style: { color: sp.color } }, sp.name));
-        box.append(h('div.text', { style: line.speaker === 'narrator' ? { fontStyle: 'italic', color: '#d8d0ff' } : {} }, line.text), h('div.next', {}, i < sc.lines.length - 1 ? 'tap ▸' : 'tap to continue ▸'));
+        box.append(h('div.text', { style: line.speaker === 'narrator' ? { fontStyle: 'italic', color: '#d8d0ff' } : {} }, line.text), h('div.next', {}, i < sc.lines.length - 1 ? '›' : 'Continue ›'));
         if (line.speaker === 'mochi') this.r.react('mochi', line.mood === 'happy' ? 'happy' : 'bark');
       };
       const finish = () => { wrap.remove(); this.session.completeScene(id); resolve(); };
@@ -542,8 +568,8 @@ export class UI {
           h('h2', {}, def.name),
           h('div.muted', {}, def.title),
           h('h3', {}, 'What you notice'),
-          ...def.visualClues.map((c) => h('div.entry', {}, '👁 ', c)),
-          k.encounters > 0 ? h('div.entry', {}, `You know ${['surface', 'behaviour', 'primary', 'origin'].filter((l) => (view as any)[l].state === 'confirmed').length} of its 4 weak spots.`) : null,
+          ...def.visualClues.map((c) => h('div.entry', {}, emblem('eye'), ' ', c)),
+          k.encounters > 0 ? h('div.entry', {}, `Known: ${['surface', 'behaviour', 'primary', 'origin'].filter((l) => (view as any)[l].state === 'confirmed').length} of 4 weaknesses.`) : null,
           mg ? h('div.entry', { style: { borderColor: 'var(--cyan)' } }, '⌁ ', mg.pitch) : null,
           h('div.row', { style: { marginTop: '12px' } },
             mg ? h('button.btn', { 'data-testid': 'do-minigame', onclick: () => go(true) }, `⌁ ${MG_LABEL[mg.type]}`) : null,
@@ -565,7 +591,7 @@ export class UI {
         this.audio.sfx('legendary');
         await this.playScene(scene);
         await this.playScene(epilogue);
-        this.toast('✦ THE END — but Mochi says the walk isn\'t over. Keep exploring.', 'combo');
+        this.toast('The End. Mochi is not finished walking. Explore on.', 'combo');
         resolve();
       };
       const bg = h('div.modal-bg', { 'data-testid': 'endings' },
@@ -623,11 +649,11 @@ export class UI {
     clear(root);
     root.classList.toggle('enemy-turn', this.enemyTurn);
     const statusChips = Object.entries(s.enemy.statuses).filter(([, n]) => (n ?? 0) > 0).map(([k, n]) => {
-      const [ico, label] = STATUS_UI[k as StatusId] ?? ['•', k];
-      return h('span.chip.status', { title: label }, `${ico} ${label} ${n}`);
+      const [ico, label] = STATUS_UI[k as StatusId] ?? ['star', k];
+      return h('button.chip.status', { title: label, 'aria-label': `${label} ${n}`, onclick: () => this.toast(`${label} ${n}: ${STATUS_RULE[k as StatusId] ?? ''}`, 'info') }, emblem(ico), h('b', {}, String(n)));
     });
-    for (const el of s.enemy.adapted ?? []) statusChips.push(h('span.chip.status.bad', {}, `🙅 Used to ${ELEMENTS[el].glyph}`));
-    if (s.enemy.fractured) statusChips.unshift(h('span.chip.status.gold', {}, '✨ Breakthrough!'));
+    for (const el of s.enemy.adapted ?? []) statusChips.push(h('span.chip.status.bad', { title: `Resists ${ELEMENTS[el].name}`, 'aria-label': `Resists ${ELEMENTS[el].name}` }, emblem(ELEMENT_EMBLEM[el] ?? 'star', 'struck')));
+    if (s.enemy.fractured) statusChips.unshift(h('span.chip.status.gold', { 'aria-label': 'Broken open' }, emblem('bolt_charge'), h('b', {}, 'Broken open')));
     const traits = eng.traits();
     const dmgShown = intent.damage ? Math.round(intent.damage * (traits.damageDealtMult ?? 1) * s.enemy.damageMult * ((s.enemy.statuses.chill ?? 0) > 0 ? 0.75 : 1) * (s.enemy.distracted ? 0.5 : 1)) : 0;
     const charging = intent.tags.includes('charging') && !s.enemy.intentCancelled;
@@ -646,37 +672,42 @@ export class UI {
     };
     const canStop = s.hand.some(stops);
 
-    let bigLine: string, ico: string;
-    if (s.enemy.intentCancelled) { ico = '😵'; bigLine = 'Stopped! It can\'t move'; }
-    else if (charging) { ico = '⚡'; bigLine = 'Winding up a BIG hit!'; }
-    else if (dmgShown) { ico = '👊'; bigLine = `Will hit you for ${dmgShown}`; }
-    else if (intent.block) { ico = '🛡'; bigLine = `Will block ${intent.block}`; }
-    else if (intent.heal) { ico = '💚'; bigLine = `Will heal ${intent.heal}`; }
-    else { ico = '❔'; bigLine = intent.name; }
-    const extra = [dmgShown && (intent.block || intent.heal) ? (intent.block ? `+ block ${intent.block}` : `+ heal ${intent.heal}`) : ''].filter(Boolean).join(' ');
+    // The move as symbols: what it will do and how much, with its name small underneath.
+    const parts: HTMLElement[] = [];
+    let ico: EmblemId;
+    if (s.enemy.intentCancelled) ico = 'stop';
+    else if (charging) ico = 'bolt_charge';
+    else if (dmgShown) ico = 'sword';
+    else if (intent.block) ico = 'shield';
+    else if (intent.heal) ico = 'heart';
+    else ico = 'question';
+    if (!s.enemy.intentCancelled) {
+      if (dmgShown) parts.push(fx('sword', String(dmgShown), 'bad'));
+      if (intent.block) parts.push(fx('shield', String(intent.block)));
+      if (intent.heal) parts.push(fx('heart', String(intent.heal), 'good'));
+    }
 
     const enemyPanel = h('div.enemy-panel.panel', { 'data-testid': 'enemy-panel' },
       h('div.top', {},
         h('div.name', {}, def.name),
         def.phases.length > 1 ? h('div.phase', {}, phase.name) : null,
-        h('button.icon-btn', { 'data-testid': 'open-intel', 'aria-label': 'What do I know about it?', onclick: () => this.openIntel() }, '🔍')),
-      h('div.bar.big', {}, h('i', { style: { width: `${(s.enemy.hp / s.enemy.maxHp) * 100}%` } }), h('span', { 'data-testid': 'enemy-hp' }, `❤️ ${s.enemy.hp} / ${s.enemy.maxHp}${s.enemy.block ? `   🛡 ${s.enemy.block}` : ''}`)),
+        h('button.icon-btn', { 'data-testid': 'open-intel', 'aria-label': 'What do I know about it?', onclick: () => this.openIntel() }, emblem('eye'))),
+      h('div.bar.big', {}, h('i', { style: { width: `${(s.enemy.hp / s.enemy.maxHp) * 100}%` } }), h('span', { 'data-testid': 'enemy-hp' }, fx('heart', `${s.enemy.hp} / ${s.enemy.maxHp}`), s.enemy.block ? fx('shield', String(s.enemy.block)) : null)),
       statusChips.length ? h('div.statuses', {}, ...statusChips) : null,
       h('div.intent' + (s.enemy.intentCancelled ? '.cancelled' : '') + (charging ? '.charging' : '') + (canStop ? '.stoppable' : ''), { 'data-testid': 'intent' },
-        h('span.ico', {}, ico),
-        h('div', {},
-          h('div.what', {}, bigLine, extra ? h('span.extra', {}, ' ' + extra) : null),
-          h('div.desc', {}, `${intent.name}${intent.telegraph ? ' · ' + intent.telegraph : ''}`),
-          canStop ? h('div.hint', {}, '✋ A glowing card can stop this!') : charging && !s.enemy.intentCancelled ? h('div.hint', {}, '🛡 Block up, or find a way to stop it') : null),
-        dmgShown && !s.enemy.intentCancelled ? h('span.dmg', {}, String(dmgShown)) : null),
-      upcoming.length ? h('div.upcoming', {}, `🐾 Mochi smells: ${upcoming.map((i) => i.name).join(' → ')}`) : null,
+        h('span.ico.tcard', {}, emblem(ico)),
+        h('div.imain', {},
+          h('div.what', {}, ...(parts.length ? parts : [h('span', {}, s.enemy.intentCancelled ? 'Stopped' : intent.name)])),
+          h('div.desc', {}, s.enemy.intentCancelled ? 'It loses this move' : intent.name),
+          canStop ? h('div.hint', {}, emblem('stop'), ' A lit card stops this') : charging && !s.enemy.intentCancelled ? h('div.hint.warn', {}, emblem('shield'), ' Heavy blow: Block or stop it') : null)),
+      upcoming.length ? h('div.upcoming', {}, emblem('paw'), ' ', upcoming.map((i) => i.name).join('  ›  ')) : null,
     );
 
     // Breakthrough: a special action that only appears once you know what is really wrong.
     const oa = eng.originActions();
     let originBtn: HTMLElement | null = null;
-    if (oa.resolve) originBtn = h('button.origin-btn' + (oa.resolve.ready ? '' : '.notready'), { 'data-testid': 'origin-resolve', disabled: !oa.resolve.ready, onclick: () => { eng.resolve(); this.afterCombatAction(); } }, oa.resolve.ready ? `🕊 Make peace: ${oa.resolve.name}` : `🕊 ${oa.resolve.name} · ${oa.resolve.reason}`);
-    else if (oa.fracture) originBtn = h('button.origin-btn' + (oa.fracture.ready ? '' : '.notready'), { 'data-testid': 'origin-fracture', disabled: !oa.fracture.ready, onclick: () => { eng.fracture(); this.audio.sfx('legendary'); this.flash('loot'); this.shake(2); this.afterCombatAction(); } }, oa.fracture.ready ? `✨ Breakthrough: ${oa.fracture.name} (${'●'.repeat(oa.fracture.cost)} + a ${ELEMENTS[def.origin!.element].glyph} card)` : `✨ ${oa.fracture.name} · ${oa.fracture.reason}`);
+    if (oa.resolve) originBtn = h('button.origin-btn' + (oa.resolve.ready ? '' : '.notready'), { 'data-testid': 'origin-resolve', disabled: !oa.resolve.ready, onclick: () => { eng.resolve(); this.afterCombatAction(); } }, emblem('sun'), oa.resolve.ready ? ` Release: ${oa.resolve.name}` : ` ${oa.resolve.name} · ${oa.resolve.reason}`);
+    else if (oa.fracture) originBtn = h('button.origin-btn' + (oa.fracture.ready ? '' : '.notready'), { 'data-testid': 'origin-fracture', disabled: !oa.fracture.ready, onclick: () => { eng.fracture(); this.audio.sfx('legendary'); this.flash('loot'); this.shake(2); this.afterCombatAction(); } }, emblem('bolt_charge'), oa.fracture.ready ? ` Breakthrough: ${oa.fracture.name}  ` : ` ${oa.fracture.name} · ${oa.fracture.reason}`, oa.fracture.ready ? fx('energy', String(oa.fracture.cost)) : null, oa.fracture.ready ? fx(ELEMENT_EMBLEM[def.origin!.element] ?? 'star', '') : null);
 
     const hand = h('div.hand', { 'data-testid': 'hand' }, ...s.hand.map((uid) => {
       const card = eng.cardOf(uid);
@@ -686,16 +717,16 @@ export class UI {
       const hint = eng.hitHint(uid);
       const counter = stops(uid);
       let tag: HTMLElement | null = null;
-      if (hint === 'absorb') tag = h('span.tag.absorb', {}, '💚 HEALS IT');
-      else if (counter) tag = h('span.tag.counter', {}, '✋ STOPS IT');
-      else if (combos.length) tag = combos.some((c) => this.session.state.codex.combos.includes(c.id)) ? h('span.tag.combo', {}, `✨ ${combos[0].name}`) : h('span.tag.resonates', {}, '✨ COMBO?');
-      else if (hint === 'strong') tag = h('span.tag.strong', {}, '💥 GREAT MATCH');
-      else if (hint === 'weak') tag = h('span.tag.weak', {}, '😐 WEAK');
-      const icons = effectIcons(face.effects);
+      if (hint === 'absorb') tag = h('span.tag.absorb', {}, 'Heals it');
+      else if (counter) tag = h('span.tag.counter', {}, 'Stops it');
+      else if (combos.length) tag = combos.some((c) => this.session.state.codex.combos.includes(c.id)) ? h('span.tag.combo', {}, combos[0].name) : h('span.tag.resonates', {}, 'Combo?');
+      else if (hint === 'strong') tag = h('span.tag.strong', {}, 'Weakness');
+      else if (hint === 'weak') tag = h('span.tag.weak', {}, 'Resisted');
+      const icons = effectParts(face.effects);
       const el = h('button.card.el-' + card.element + (playable ? '' : '.unplayable') + (counter ? '.glow-counter' : '') + (combos.length ? '.glow-combo' : ''), { 'data-testid': 'card', 'data-card': card.id, 'aria-label': `${card.name}: ${face.text}` },
         h('span.cost', {}, String(card.cost)),
-        h('div.glyph', {}, ELEMENTS[card.element].glyph, h('span.elname', {}, ELEMENTS[card.element].name)),
-        h('div.fx', {}, ...icons.map((t, i) => h('span' + (i === 0 ? '.main' : ''), {}, t))),
+        h('div.glyph', { title: ELEMENTS[card.element].name }, emblem(ELEMENT_EMBLEM[card.element] ?? 'star')),
+        h('div.fx', {}, ...icons.map(([e, n], i) => fx(e, n, i === 0 ? 'main' : ''))),
         h('div.cname', {}, card.name), tag);
       let pressT = 0, longFired = false;
       el.addEventListener('pointerdown', () => { longFired = false; pressT = window.setTimeout(() => { longFired = true; this.cardDetail(card.id, s.reality); }, 450); });
@@ -703,7 +734,7 @@ export class UI {
       el.addEventListener('pointerleave', () => clearTimeout(pressT));
       el.addEventListener('click', () => {
         if (longFired || this.enemyTurn) return;
-        if (!eng.canPlay(uid)) { this.toast(`Not enough energy: this needs ${card.cost} ●`, 'info'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
+        if (!eng.canPlay(uid)) { this.toast(`Needs ${card.cost} Energy`, 'info'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
         const rect = el.getBoundingClientRect();
         this.flyCard(el, rect);
         eng.playCard(uid);
@@ -717,30 +748,30 @@ export class UI {
 
     const toDream = s.reality === 'kasumi';
     const realityBtn = h('button.reality-btn.' + (toDream ? 'to-veil' : 'to-kasumi'), { 'data-testid': 'switch-reality', disabled: !eng.canSwitch() || this.enemyTurn, onclick: () => this.doSwitch() },
-      h('span.big', {}, toDream ? '💭' : '☀️'), toDream ? 'Daydream' : 'Wake up', h('small', {}, '1 ●'));
+      h('span.big', {}, emblem(toDream ? 'moon' : 'sun')), toDream ? 'Dreamwalk' : 'Return', h('small', {}, fx('energy', '1')));
     const energy = h('div.energy', { 'data-testid': 'resonance', 'aria-label': `Energy ${s.player.resonance} of ${s.player.maxResonance}` },
       ...Array.from({ length: Math.max(s.player.maxResonance, s.player.resonance) }, (_, i) => h('i' + (i < s.player.resonance ? '.on' : ''))),
-      h('span', {}, `${s.player.resonance} energy`));
+      h('span', {}, `${s.player.resonance}`));
     const last = s.log[s.log.length - 1];
     const log = h('div.ticker', { 'data-testid': 'combat-log' },
       last ? h('div.' + last.tone, { key: String(s.log.length) }, last.text) : null,
-      h('button.icon-btn.small', { 'aria-label': 'Battle log', onclick: () => this.openLog() }, '📜'));
+      h('button.icon-btn.small', { 'aria-label': 'Battle log', onclick: () => this.openLog() }, emblem('scroll')));
     const noMoves = !this.enemyTurn && !s.hand.some((u) => eng.canPlay(u));
-    const playerHp = `❤️ ${s.player.hp} / ${s.player.maxHp}${s.player.block ? `   🛡 ${s.player.block}` : ''}${(s.player.statuses?.regrowth ?? 0) > 0 ? `   🌱 ${s.player.statuses!.regrowth}` : ''}`;
+    const playerHp = [fx('heart', `${s.player.hp} / ${s.player.maxHp}`), s.player.block ? fx('shield', String(s.player.block)) : null, (s.player.statuses?.regrowth ?? 0) > 0 ? fx('sprout', String(s.player.statuses!.regrowth)) : null];
     const bottom = h('div.combat-bottom', {},
       h('div.turn-row', {},
-        h('span.turn-pill' + (this.enemyTurn ? '.theirs' : ''), {}, this.enemyTurn ? `${def.name}'s turn…` : `Your turn · ${s.turn}`),
-        s.chain ? h('span.chain', {}, `Last card ${ELEMENTS[s.chain].glyph} · a different one may combo`) : h('span.chain.dim', {}, `${s.reality === 'kasumi' ? '☀️ Awake' : '💭 In the Dream'}`),
+        h('span.turn-pill' + (this.enemyTurn ? '.theirs' : ''), {}, this.enemyTurn ? 'Enemy turn' : `Turn ${roman(s.turn)}`),
+        s.chain ? h('span.chain', { title: 'Last element played: a different one may combo' }, emblem(ELEMENT_EMBLEM[s.chain] ?? 'star'), ' › ?') : h('span.chain.dim', {}, emblem(s.reality === 'kasumi' ? 'sun' : 'moon'), s.reality === 'kasumi' ? ' Awake' : ' Dream'),
         log),
       originBtn,
       h('div.player-bar.panel', {},
         h('div.vitals', {},
-          h('div.bar.player', {}, h('i', { style: { width: `${(Math.max(0, s.player.hp) / s.player.maxHp) * 100}%` } }), h('span', { 'data-testid': 'player-hp' }, playerHp)),
+          h('div.bar.player', {}, h('i', { style: { width: `${(Math.max(0, s.player.hp) / s.player.maxHp) * 100}%` } }), h('span', { 'data-testid': 'player-hp' }, ...playerHp)),
           energy),
         realityBtn,
         s.companion ? this.companionButton() : null,
-        h('button.mochi-btn', { 'data-testid': 'mochi-btn', 'aria-label': 'Mochi abilities', disabled: this.enemyTurn, onclick: () => this.openMochi() }, '🐶', h('span.pips', {}, ...Array.from({ length: MOCHI_GAUGE_MAX }, (_, i) => h('i' + (i < s.mochi.gauge ? '.on' : ''))))),
-        h('button.end-btn' + (noMoves ? '.pulse' : ''), { 'data-testid': 'end-turn', disabled: this.enemyTurn, onclick: () => this.endTurnAnimated() }, 'END', h('br'), 'TURN')),
+        h('button.mochi-btn', { 'data-testid': 'mochi-btn', 'aria-label': 'Mochi abilities', disabled: this.enemyTurn, onclick: () => this.openMochi() }, emblem('paw'), h('span.pips', {}, ...Array.from({ length: MOCHI_GAUGE_MAX }, (_, i) => h('i' + (i < s.mochi.gauge ? '.on' : ''))))),
+        h('button.end-btn' + (noMoves ? '.pulse' : ''), { 'data-testid': 'end-turn', disabled: this.enemyTurn, onclick: () => this.endTurnAnimated() }, 'End', h('br'), 'Turn')),
       hand,
     );
     root.append(enemyPanel, bottom);
@@ -770,7 +801,7 @@ export class UI {
     const eng = this.session.combat;
     if (!eng) return;
     const bg = h('div.modal-bg', { 'data-testid': 'log-sheet', onclick: (e: Event) => { if (e.target === bg) bg.remove(); } },
-      h('div.sheet', {}, h('h2', {}, '📜 What happened'),
+      h('div.sheet', {}, h('h2', {}, emblem('scroll'), ' Battle record'),
         ...eng.s.log.slice(-14).map((l) => h('div.entry.log-' + l.tone, {}, l.text)),
         h('button.btn', { style: { width: '100%', marginTop: '8px' }, onclick: () => bg.remove() }, 'Back')));
     this.$.overlay.append(bg);
@@ -781,9 +812,9 @@ export class UI {
     const st = this.session.state;
     if (st.flags.tut_battle || !this.session.combat) return;
     const TIPS = [
-      { target: '.hand', text: 'Tap a card to play it. The number in the corner is its energy cost ●.' },
-      { target: '.intent', text: 'This bubble shows the enemy\'s next move. Block 🛡 big hits, or stop them with a glowing card.' },
-      { target: '.reality-btn', text: 'Daydream 💭 to see what it really is. Cards change too! Tap END TURN when you\'re out of energy.' },
+      { target: '.hand', text: 'Tap a card to play it; the corner number is its Energy cost. Hold a card to read exactly what it does.' },
+      { target: '.intent', text: 'The enemy\'s next move. Raise Block against heavy blows, or cancel the move with a lit card.' },
+      { target: '.reality-btn', text: 'Dreamwalk to see its true form; your cards change with it. End your turn when Energy runs out.' },
     ];
     if (ev === 'played' && this.tutIdx === 0) this.tutIdx = 1;
     else if (ev === 'next') this.tutIdx++;
@@ -795,7 +826,7 @@ export class UI {
     document.querySelector(tip.target)?.classList.add('tut-focus');
     this.$.overlay.append(h('div.tutorial', { 'data-testid': 'tutorial' },
       h('div.tip', {}, h('b', {}, `Tip ${this.tutIdx + 1}/3 `), tip.text,
-        h('button.btn.small', { onclick: () => this.tutorialStep('next') }, this.tutIdx === TIPS.length - 1 ? 'Got it!' : 'Next'))));
+        h('button.btn.small', { onclick: () => this.tutorialStep('next') }, this.tutIdx === TIPS.length - 1 ? 'Understood' : 'Next'))));
   }
 
   private companionButton(): HTMLElement {
@@ -811,7 +842,7 @@ export class UI {
         if (!av.ok) { this.toast(`${def.name}: ${av.reason}. ${cb.ability.text}${comboReady ? '' : ` Combo: play ${ELEMENTS[cb.combo.element].name} first.`}`, 'info'); return; }
         if (eng.useCompanion()) this.afterCombatAction();
       },
-    }, portraitOf(def.id) ?? '✦', h('span.pips', {}, av.ok ? (comboReady ? 'COMBO' : 'READY') : `${c.cooldown}`));
+    }, emblem(portraitOf(def.id)), h('span.pips', {}, av.ok ? (comboReady ? 'Combo' : 'Ready') : `${c.cooldown}`));
   }
 
   private doSwitch() {
@@ -851,7 +882,7 @@ export class UI {
     if (res.outcome === 'defeat') {
       this.$.combat.hidden = true;
       this.r.exitCombat();
-      this.mochiSay('We\'re okay. We\'re okay. Everything we learned is in the Notebook. Let\'s try again, smarter.');
+      this.mochiSay('We\'re alright. Everything we learned is in the Journal. Again, wiser this time.');
       const z = ZONES[this.session.state.location.zone];
       this.session.setPosition(z.spawn[0], z.spawn[1]);
       this.explore();
@@ -866,24 +897,24 @@ export class UI {
     const v = intelView(this.session.state, def);
     const k = knowledge(this.session.state, def.id);
     const layer = (n: string, title: string, st: string, text: string, el?: ElementId) =>
-      h('div.layer-row', {}, h('div.lh', {}, h('span', {}, `${n} · ${title}`), h('span.state-' + st, {}, st)), h('div.lt', {}, el ? h('span.chip.el-' + el, { style: { color: 'var(--el)' } }, ELEMENTS[el].glyph + ' ' + ELEMENTS[el].name) : '', ' ', text));
+      h('div.layer-row', {}, h('div.lh', {}, h('span', {}, `${n} · ${title}`), h('span.state-' + st, {}, st)), h('div.lt', {}, el ? h('span.chip', {}, elIcon(el, true)) : '', ' ', text));
     const related = Object.values(EVIDENCE).filter((e) => e.relatesTo?.includes(def.id) && this.session.state.archive.evidence[e.id]);
     const hypo = (Object.keys(ELEMENTS) as ElementId[]).map((el) => h('button.chip.el-' + el, {
       style: { color: k.hypotheses.includes(el) ? '#0b0716' : 'var(--el)', background: k.hypotheses.includes(el) ? 'var(--el)' : undefined, minHeight: '40px', padding: '6px 14px' },
       onclick: () => { toggleHypothesis(this.session.state, def.id, el); bg.remove(); this.openIntel(); },
-    }, `${ELEMENTS[el].glyph} ${ELEMENTS[el].name}`));
+    }, emblem(ELEMENT_EMBLEM[el] ?? 'star'), ` ${ELEMENTS[el].name}`));
     const bg = h('div.modal-bg', { 'data-testid': 'intel', onclick: (e: Event) => { if (e.target === bg) bg.remove(); } },
       h('div.sheet', {},
-        h('h2', {}, def.name), h('div.muted', {}, `In ${eng.realityName()}: ${eng.traits().description}`),
-        h('h3', {}, 'Its four weak spots'),
-        layer('1', 'Obvious', v.surface.state, v.surface.state === 'confirmed' ? v.surface.text : `Visual clue: ${v.surface.clue}`, v.surface.element),
-        layer('2', 'Timing', v.behaviour.state, v.behaviour.text, v.behaviour.element),
-        layer('3', 'Secret', v.primary.state, v.primary.text, v.primary.element),
-        layer('4', 'The real problem', v.origin.state, v.origin.text),
-        h('h3', {}, 'Your hypotheses'), h('div.row', {}, ...hypo),
-        h('h3', {}, 'Related evidence'),
-        ...(related.length ? related.map((e) => h('div.entry', {}, h('b', {}, e.title), e.text)) : [h('div.entry.locked', {}, 'Nothing recorded yet. Investigate the world, talk to people, and watch how it behaves.')]),
-        h('button.btn', { style: { width: '100%', marginTop: '8px' }, onclick: () => bg.remove() }, 'Back to battle')));
+        h('h2', {}, def.name), h('div.muted', {}, `${eng.realityName()}: ${eng.traits().description}`),
+        h('h3', {}, 'Its four weaknesses'),
+        layer('I', 'Weakness', v.surface.state, v.surface.state === 'confirmed' ? v.surface.text : `Visual clue: ${v.surface.clue}`, v.surface.element),
+        layer('II', 'Opening', v.behaviour.state, v.behaviour.text, v.behaviour.element),
+        layer('III', 'Hidden Weakness', v.primary.state, v.primary.text, v.primary.element),
+        layer('IV', 'Root', v.origin.state, v.origin.text),
+        h('h3', {}, 'Your suspicions'), h('div.row', {}, ...hypo),
+        h('h3', {}, 'Related clues'),
+        ...(related.length ? related.map((e) => h('div.entry', {}, h('b', {}, e.title), e.text)) : [h('div.entry.locked', {}, 'Nothing recorded yet. Search, question people, and watch how it fights.')]),
+        h('button.btn', { style: { width: '100%', marginTop: '8px' }, onclick: () => bg.remove() }, 'Return to battle')));
     this.$.overlay.append(bg);
   }
 
@@ -891,7 +922,7 @@ export class UI {
     const eng = this.session.combat!;
     const ids: MochiAbilityId[] = ['lucky_sniff', 'reality_paws', 'puppy_eyes', 'cheeky_distraction', 'magical_bark', 'loyal_guardian', 'ultimate_cuteness'];
     const bg = h('div.modal-bg', { 'data-testid': 'mochi-sheet', onclick: (e: Event) => { if (e.target === bg) bg.remove(); } },
-      h('div.sheet', {}, h('h2', {}, '🐶 Mochi'), h('div.muted', {}, `Gauge ${eng.s.mochi.gauge}/${MOCHI_GAUGE_MAX} — fills by one with every card you play.`),
+      h('div.sheet', {}, h('h2', {}, emblem('paw'), ' Mochi'), h('div.muted', {}, `Gauge ${eng.s.mochi.gauge}/${MOCHI_GAUGE_MAX}. Gains 1 for every card you play.`),
         ...ids.map((id) => {
           const a = MOCHI_ABILITIES[id];
           const av = eng.mochiAvailable(id);
@@ -904,14 +935,25 @@ export class UI {
     this.$.overlay.append(bg);
   }
 
+  /** Hold a card: the full card as a large tarot card, with every rule spelled out. */
   private cardDetail(cardId: string, reality: Reality) {
     const c = CARDS[cardId];
     const other: Reality = reality === 'kasumi' ? 'veil' : 'kasumi';
+    const side = (r: Reality, now: boolean) => h('div.face' + (now ? '.now' : ''), {},
+      h('div.fh', {}, emblem(r === 'kasumi' ? 'sun' : 'moon'), r === 'kasumi' ? ' Awake' : ' In the Dream', now ? h('span.nowtag', {}, 'now') : null),
+      h('div.fx', {}, ...effectParts(c.faces[r].effects).map(([e, n], i) => fx(e, n, i === 0 ? 'main' : ''))),
+      h('div.ft', {}, c.faces[r].text));
+    const statuses = [...new Set([...c.faces.kasumi.effects, ...c.faces.veil.effects].flatMap((e) => (e.kind === 'status' ? [e.status] : [])))];
     const bg = h('div.modal-bg.center', { onclick: () => bg.remove(), 'data-testid': 'card-detail' },
-      h('div.sheet', {}, h('div.muted', {}, `${ELEMENTS[c.element].glyph} ${ELEMENTS[c.element].name} · ${c.discipline} discipline · ${c.rarity}`), h('h2', {}, c.name),
-        h('div.entry', {}, h('b', {}, reality === 'kasumi' ? 'Awake (now)' : 'In the Dream (now)'), c.faces[reality].text),
-        h('div.entry', {}, h('b', {}, other === 'kasumi' ? 'Awake' : 'In the Dream'), c.faces[other].text),
-        h('h3', {}, 'Memory'), h('div.muted', {}, `“${c.memory}”`), h('div.muted', { style: { marginTop: '6px', fontSize: '12px' } }, `Where it came from: ${c.origin}. ${c.personality}`)));
+      h('div.bigcard', { style: { '--el': ELEMENTS[c.element].color } },
+        h('div.bc-top', {}, h('span.bc-cost', {}, roman(c.cost)), h('span.bc-rar', {}, `${c.rarity} · ${ELEMENTS[c.element].name}`)),
+        h('div.bc-emb', {}, emblem(ELEMENT_EMBLEM[c.element] ?? 'star')),
+        h('h2.bc-name', {}, c.name),
+        h('div.bc-cost-line', {}, fx('energy', String(c.cost)), ' Energy to play'),
+        side(reality, true), side(other, false),
+        statuses.length ? h('div.bc-rules', {}, ...statuses.map((st) => h('div', {}, fx(STATUS_UI[st][0]), h('b', {}, ` ${STATUS_UI[st][1]}: `), STATUS_RULE[st]))) : null,
+        h('div.bc-flavour', {}, `“${c.memory}”`),
+        h('div.bc-close', {}, 'Tap anywhere to close')));
     this.$.overlay.append(bg);
   }
 
@@ -937,17 +979,17 @@ export class UI {
       for (const [m, n] of matTotals) mats.append(h('span.chip', {}, `+${n} ${MATERIALS[m].name}`));
       p.drops.forEach((d, i) => {
         if (d.kind === 'material') return;
-        if (d.kind === 'memory') { mats.append(h('span.chip', { style: { borderColor: 'var(--cyan)' } }, `📜 Memory: ${EVIDENCE[d.evidence].title}`)); return; }
+        if (d.kind === 'memory') { mats.append(h('span.chip', { style: { borderColor: 'var(--cyan)' } }, emblem('scroll'), ` Memory: ${EVIDENCE[d.evidence].title}`)); return; }
         list.append(this.lootCard(d, i, render));
       });
-      doneBtn.textContent = this.session.lootComplete() ? 'Continue' : 'Recycle the rest & continue';
+      doneBtn.textContent = this.session.lootComplete() ? 'Continue' : 'Salvage the rest and continue';
     };
     const bg = h('div.modal-bg', { 'data-testid': 'loot' },
       h('div.sheet', {},
-        h('div.muted', { style: { fontSize: '12px', letterSpacing: '.14em', textTransform: 'uppercase' } }, p.outcome === 'resolved' ? 'Peace made · special reward' : 'You won! · Finds'),
+        h('div.muted', { style: { fontSize: '12px', letterSpacing: '.14em', textTransform: 'uppercase' } }, p.outcome === 'resolved' ? 'Released · rare spoils' : 'Victory · Spoils'),
         h('h2', {}, 'Eternal Treasures'),
         h('div.muted', {}, `+${p.xp} XP · Level ${st.player.level} (${st.player.xp}/${xpForLevel(st.player.level)})`),
-        ...p.evolutions.map((e) => h('div.entry', { style: { borderColor: 'var(--gold)' } }, h('b', {}, `✧ Card evolution: ${CARDS[e.from].name} → ${CARDS[e.to].name}`), CARDS[e.to].faces.kasumi.text)),
+        ...p.evolutions.map((e) => h('div.entry', { style: { borderColor: 'var(--gold)' } }, h('b', {}, `Evolution: ${CARDS[e.from].name} › ${CARDS[e.to].name}`), CARDS[e.to].faces.kasumi.text)),
         h('h3', {}, 'Materials & memories'), mats,
         h('h3', {}, 'Rewards'), list, doneBtn));
     this.$.overlay.append(bg);
@@ -955,7 +997,7 @@ export class UI {
     const finish = async () => {
       bg.remove();
       const res = this.session.finishLoot();
-      for (const l of res.forgeLog.slice(-3)) this.toast(`⚒ ${l}`, 'combo');
+      for (const l of res.forgeLog.slice(-3)) this.toast(l, 'combo');
       this.explore();
       if (res.scene) { this.busy = true; await this.playScene(res.scene); this.busy = false; this.afterExploreAction(); }
     };
@@ -968,49 +1010,51 @@ export class UI {
     if (d.kind === 'card') {
       const c = CARDS[d.cardId];
       return h('div.loot-item.r-' + c.rarity + '.' + c.rarity, { 'data-testid': 'loot-item' },
-        h('div.rar', {}, `${c.rarity} · Card · ${ELEMENTS[c.element].glyph} ${ELEMENTS[c.element].name}`), h('div.lname', {}, c.name),
-        h('div.cmp', {}, `☀️ Awake: ${c.faces.kasumi.text}`, h('br'), `💭 Dream: ${c.faces.veil.text}`),
-        decided ? h('div.done', {}, decided.includes('adventure') ? '✓ Added to your deck' : '✓ Recycled at the Fix-It Bench') :
-          h('div.row', {}, h('button.btn.primary', { 'data-testid': 'loot-adventure', onclick: () => { this.session.decideLoot(i, 'adventure'); rerender(); } }, 'Use it: add to deck'),
-            h('button.btn', { 'data-testid': 'loot-forge', onclick: () => { this.session.decideLoot(i, 'forge'); rerender(); } }, 'Recycle')));
+        h('div.lhead', {}, h('span.tcard.lemb', { style: { '--c': ELEMENTS[c.element].color } }, emblem(ELEMENT_EMBLEM[c.element] ?? 'star'), h('i.num', {}, roman(c.cost))),
+          h('div', {}, h('div.rar', {}, `${c.rarity} · ${ELEMENTS[c.element].name} card · ${c.cost} Energy`), h('div.lname', {}, c.name))),
+        h('div.cmp', {}, emblem('sun'), ` ${c.faces.kasumi.text}`, h('br'), emblem('moon'), ` ${c.faces.veil.text}`),
+        decided ? h('div.done', {}, decided.includes('adventure') ? 'Added to your deck' : 'Salvaged at the Forge') :
+          h('div.row', {}, h('button.btn.primary', { 'data-testid': 'loot-adventure', onclick: () => { this.session.decideLoot(i, 'adventure'); rerender(); } }, 'Take into deck'),
+            h('button.btn', { 'data-testid': 'loot-forge', onclick: () => { this.session.decideLoot(i, 'forge'); rerender(); } }, 'Salvage')));
     }
     if (d.kind !== 'item') return h('div');
     const item = d.item;
     const t = ITEM_TEMPLATES[item.templateId];
     const cmp = compare(this.session.state, item);
     const prot = item.unique || ['mythic', 'eternal'].includes(item.rarity);
-    const pres = h('label.preserve', {}, h('input', { type: 'checkbox', checked: prot, disabled: prot, onchange: (e: Event) => (preserve = (e.target as HTMLInputElement).checked) }), prot ? 'Kept safe automatically (one of a kind)' : 'Keep safe (never recycle)');
+    const pres = h('label.preserve', {}, h('input', { type: 'checkbox', checked: prot, disabled: prot, onchange: (e: Event) => (preserve = (e.target as HTMLInputElement).checked) }), prot ? 'Always kept (one of a kind)' : 'Keep (never salvage)');
     return h('div.loot-item.r-' + item.rarity + '.' + item.rarity, { 'data-testid': 'loot-item' },
-      h('div.rar', {}, `${item.rarity} · ${SLOT_LABEL[t.slot]}${t.unique ? ' · One of a kind' : ''}`), h('div.lname', {}, t.name),
-      h('div.muted', { style: { fontSize: '12px' } }, t.description),
+      h('div.lhead', {}, h('span.tcard.lemb', {}, emblem(SLOT_EMBLEM[t.slot] ?? 'star')),
+        h('div', {}, h('div.rar', {}, `${item.rarity} · ${SLOT_LABEL[t.slot]}${t.unique ? ' · One of a kind' : ''}`), h('div.lname', {}, t.name))),
+      h('div.ldesc', {}, t.description),
       h('div.cmp', {}, h('b', {}, cmp.summary), h('br'), ...cmp.lines.map((l, k) => [k ? ' · ' : '', h('span.' + (l.startsWith('-') ? 'down' : 'up'), {}, l)]).flat()),
-      decided ? h('div.done', {}, decided.includes('adventure') ? `✓ Equipped as your ${SLOT_LABEL[t.slot]}` : '✓ Set aside to recycle', decided.startsWith('preserve') ? ' · Kept safe' : '') :
+      decided ? h('div.done', {}, decided.includes('adventure') ? `Equipped: ${SLOT_LABEL[t.slot]}` : 'Set aside for salvage', decided.startsWith('preserve') ? ' · Kept' : '') :
         h('div', {}, h('div.row', {},
-          h('button.btn' + (cmp.score >= 0 ? '.primary' : ''), { 'data-testid': 'loot-adventure', onclick: () => { this.session.decideLoot(i, 'adventure', preserve); rerender(); } }, 'Use it: wear it'),
-          h('button.btn' + (cmp.score < 0 ? '.primary' : ''), { 'data-testid': 'loot-forge', onclick: () => { this.session.decideLoot(i, 'forge', preserve); rerender(); } }, 'Recycle')), pres));
+          h('button.btn' + (cmp.score >= 0 ? '.primary' : ''), { 'data-testid': 'loot-adventure', onclick: () => { this.session.decideLoot(i, 'adventure', preserve); rerender(); } }, 'Take and equip'),
+          h('button.btn' + (cmp.score < 0 ? '.primary' : ''), { 'data-testid': 'loot-forge', onclick: () => { this.session.decideLoot(i, 'forge', preserve); rerender(); } }, 'Salvage')), pres));
   }
 
   // =================================================================== journal
   openJournal(tab: 'quests' | 'evidence' | 'enemies' | 'codex' | 'deck' | 'gear' | 'identity' | 'bonds' = 'quests') {
     const st = this.session.state;
     const body = h('div');
-    const tabs: [typeof tab, string][] = [['quests', 'Quests'], ['evidence', 'Notebook'], ['enemies', 'Enemies'], ['codex', 'Combos'], ['deck', 'Deck'], ['gear', 'Gear & Fix-It'], ['identity', 'You'], ['bonds', 'Bonds']];
+    const tabs: [typeof tab, string][] = [['quests', 'Quests'], ['evidence', 'Clues'], ['enemies', 'Bestiary'], ['codex', 'Grimoire'], ['deck', 'Deck'], ['gear', 'Gear & Forge'], ['identity', 'Path'], ['bonds', 'Bonds']];
     const tabBar = h('div.tabs', {}, ...tabs.map(([id, label]) => h('button' + (id === tab ? '.on' : ''), { 'data-tab': id, onclick: () => { bg.remove(); this.openJournal(id); } }, label)));
     const add = (...n: (Node | null)[]) => n.forEach((x) => x && body.append(x));
     if (tab === 'quests') {
-      add(h('div.entry', { style: { borderColor: 'var(--cyan)' } }, h('b', {}, '◆ Main story'), currentObjective(st)));
+      add(h('div.entry', { style: { borderColor: 'var(--cyan)' } }, h('b', {}, emblem('compass'), ' Main story'), currentObjective(st)));
       const avail = QUESTS.filter((q) => check(st, q.available));
       for (const q of avail) {
         const cur = q.steps.find((x) => !check(st, x.done));
-        add(h('div.entry', { 'data-quest': q.id }, h('b', {}, `${q.kind === 'personal' ? '♡' : '◆'} ${q.title}${q.character ? ` — ${CHARACTERS[q.character].name}` : ''}`),
-          ...q.steps.map((x) => h('div', { style: { fontSize: '13px', opacity: check(st, x.done) ? '.55' : x === cur ? '1' : '.4' } }, `${check(st, x.done) ? '✓' : x === cur ? '▸' : '·'} ${x.text}`))));
+        add(h('div.entry', { 'data-quest': q.id }, h('b', {}, emblem(q.kind === 'personal' ? 'heart' : 'flag'), ` ${q.title}${q.character ? ` — ${CHARACTERS[q.character].name}` : ''}`),
+          ...q.steps.map((x) => h('div', { style: { fontSize: '13px', opacity: check(st, x.done) ? '.55' : x === cur ? '1' : '.4' } }, `${check(st, x.done) ? '✓' : x === cur ? '›' : '·'} ${x.text}`))));
       }
       if (!avail.length) add(h('div.muted', {}, 'Personal quests appear as you get to know people.'));
     } else if (tab === 'evidence') {
       const known = Object.values(EVIDENCE).filter((e) => st.archive.evidence[e.id]);
       const unknown = Object.values(EVIDENCE).filter((e) => !st.archive.evidence[e.id]);
       add(h('div.muted', {}, 'Every clue you find stays here forever. The ??? ones tell you where to look next.'));
-      known.forEach((e) => add(h('div.entry', {}, h('b', {}, `${e.world === 'veil' ? '💭' : '☀️'} ${e.title}`), e.text)));
+      known.forEach((e) => add(h('div.entry', {}, h('b', {}, emblem(e.world === 'veil' ? 'moon' : 'sun'), ` ${e.title}`), e.text)));
       if (unknown.length) add(h('h3', {}, 'Still to find'));
       unknown.forEach((e) => add(h('div.entry.locked', {}, `??? — ${e.sources[0]}`)));
     } else if (tab === 'enemies') {
@@ -1019,7 +1063,7 @@ export class UI {
         if (!k) { add(h('div.entry.locked', {}, `??? — ${def.realm}`)); continue; }
         const v = intelView(st, def);
         add(h('div.entry', {}, h('b', {}, `${def.name} · met ${k.encounters}× · beaten ${k.defeats}×${k.resolutions ? ` · made peace ${k.resolutions}×` : ''}`),
-          `Obvious: ${v.surface.state}${v.surface.element ? ` (${ELEMENTS[v.surface.element].glyph})` : ''} · Timing: ${v.behaviour.state}${v.behaviour.element ? ` (${ELEMENTS[v.behaviour.element].glyph})` : ''} · Secret: ${v.primary.state}${v.primary.element ? ` (${ELEMENTS[v.primary.element].glyph})` : ''} · Real problem: ${v.origin.state}`,
+          `Weakness: ${v.surface.state}${v.surface.element ? ` (${ELEMENTS[v.surface.element].name})` : ''} · Opening: ${v.behaviour.state}${v.behaviour.element ? ` (${ELEMENTS[v.behaviour.element].name})` : ''} · Hidden: ${v.primary.state}${v.primary.element ? ` (${ELEMENTS[v.primary.element].name})` : ''} · Root: ${v.origin.state}`,
           h('div.muted', { style: { marginTop: '4px' } }, v.origin.text)));
       }
     } else if (tab === 'codex') {
@@ -1027,25 +1071,25 @@ export class UI {
       for (const c of COMBOS) {
         const known = st.codex.combos.includes(c.id);
         add(h('div.entry' + (known ? '' : '.locked'), {}, h('b', {}, known ? `${c.name}${c.reality ? (c.reality === 'veil' ? ' (Dream only)' : ' (awake only)') : ''}` : '??? Not found yet'),
-          known ? `${ELEMENTS[c.elements[0]].glyph} + ${ELEMENTS[c.elements[1]].glyph}: ${c.text}` : `Hint: uses ${ELEMENTS[c.elements[0]].glyph} ${ELEMENTS[c.elements[0]].name}…`));
+          ...(known ? [elIcon(c.elements[0]), ' + ', elIcon(c.elements[1]), ` ${c.text}`] : [elIcon(c.elements[0]), ` Involves ${ELEMENTS[c.elements[0]].name}…`])));
       }
       add(h('div.muted', { style: { marginTop: '8px' } }, `${st.codex.combos.length} / ${COMBOS.length} combos found.`));
     } else if (tab === 'deck') {
       for (const ci of st.deck) {
         const c = CARDS[ci.cardId];
         const ev = evolutionProgress(ci);
-        add(h('div.entry.el-' + c.element, { style: { borderColor: 'var(--el)' } }, h('b', {}, `${ELEMENTS[c.element].glyph} ${c.name} · cost ${c.cost}${ci.history.length ? ` · grew from ${ci.history.map((x) => CARDS[x].name).join(' → ')}` : ''}`),
-          `☀️ ${c.faces.kasumi.text} | 💭 ${c.faces.veil.text}`,
-          ev ? h('div.muted', { style: { fontSize: '12px' } }, `Grows up: ${ev.label} (${Math.min(ev.have, ev.need)}/${ev.need}) → ${CARDS[ev.target].name}`) : null));
+        add(h('div.entry.el-' + c.element, { style: { borderColor: 'var(--el)' } }, h('b', {}, elIcon(c.element), ` ${c.name} · ${c.cost} Energy${ci.history.length ? ` · evolved from ${ci.history.map((x) => CARDS[x].name).join(' › ')}` : ''}`),
+          h('div', {}, emblem('sun'), ` ${c.faces.kasumi.text}`), h('div', {}, emblem('moon'), ` ${c.faces.veil.text}`),
+          ev ? h('div.muted', { style: { fontSize: '12px' } }, `Evolves: ${ev.label} (${Math.min(ev.have, ev.need)}/${ev.need}) → ${CARDS[ev.target].name}`) : null));
       }
     } else if (tab === 'gear') {
       const stats = computeStats(st);
-      add(h('div.muted', {}, `Max HP ${stats.maxHp} · Start Block ${stats.startBlock} · Power ${Object.entries(stats.power).map(([k, v]) => `${ELEMENTS[k as ElementId].glyph} +${v}`).join(', ') || '—'}`));
+      add(h('div.muted', {}, `Max HP ${stats.maxHp} · Start Block ${stats.startBlock} · Power ${Object.entries(stats.power).map(([k, v]) => `${ELEMENTS[k as ElementId].name} +${v}`).join(', ') || '—'}`));
       for (const slot of EQUIP_SLOTS) {
         const it = equippedIn(st, slot);
         add(h('div.entry', {}, h('b', {}, SLOT_LABEL[slot]), it ? `${itemName(it)} (${it.rarity}) — ${ITEM_TEMPLATES[it.templateId].description}` : h('span.muted', {}, 'Empty')));
       }
-      add(h('h3', {}, 'Fix-It Bench'));
+      add(h('h3', {}, 'The Forge'));
       const modes: [typeof st.forge.mode, string][] = [['adaptive', 'Upgrade my gear'], ['discovery', 'Try new recipes'], ['collector', 'Save rare bits']];
       add(h('div.row', {}, ...modes.map(([m, label]) => h('button.btn' + (st.forge.mode === m ? '.primary' : '.ghost'), { 'data-forge-mode': m, onclick: () => { st.forge.mode = m; this.session.save(); bg.remove(); this.openJournal('gear'); } }, label))));
       add(h('h3', {}, 'Materials'), h('div.mats', {}, ...Object.entries(st.inventory.materials).filter(([, n]) => n > 0).map(([m, n]) => h('span.chip', {}, `${MATERIALS[m].name} ×${n}`))));
@@ -1054,22 +1098,22 @@ export class UI {
       for (const it of bag) {
         const t = ITEM_TEMPLATES[it.templateId];
         const prot = isProtected(st, it);
-        add(h('div.entry', { 'data-item': it.uid }, h('b', {}, `${itemName(it)} · ${it.rarity} · ${SLOT_LABEL[t.slot]}`), t.living ? h('div.muted', { style: { fontSize: '12px' } }, `🌱 Growing keepsake: ${t.living.label} (${it.livingXp ?? 0}/${t.living.perLevel})`) : null,
+        add(h('div.entry', { 'data-item': it.uid }, h('b', {}, `${itemName(it)} · ${it.rarity} · ${SLOT_LABEL[t.slot]}`), t.living ? h('div.muted', { style: { fontSize: '12px' } }, `Awakening relic: ${t.living.label} (${it.livingXp ?? 0}/${t.living.perLevel})`) : null,
           h('div.row', {},
             h('button.btn', { onclick: () => { equip(st, it.uid); this.session.save(); bg.remove(); this.openJournal('gear'); } }, 'Equip'),
-            prot ? h('span.muted', { style: { fontSize: '12px' } }, it.archived ? 'Set aside · kept safe' : 'Kept safe') :
-              h('button.btn.ghost', { onclick: () => { it.archived = !it.archived; this.session.save(); bg.remove(); this.openJournal('gear'); } }, it.archived ? 'Keep it' : 'Set aside to recycle'))));
+            prot ? h('span.muted', { style: { fontSize: '12px' } }, it.archived ? 'Set aside · kept' : 'Kept') :
+              h('button.btn.ghost', { onclick: () => { it.archived = !it.archived; this.session.save(); bg.remove(); this.openJournal('gear'); } }, it.archived ? 'Keep it' : 'Set aside for salvage'))));
       }
-      if (st.forge.log.length) add(h('h3', {}, 'Fix-It log'), ...st.forge.log.slice(-6).reverse().map((l) => h('div.entry', {}, l)));
+      if (st.forge.log.length) add(h('h3', {}, 'Forge record'), ...st.forge.log.slice(-6).reverse().map((l) => h('div.entry', {}, l)));
     } else if (tab === 'identity') {
       const a = archetype(st);
       const max = Math.max(10, ...Object.values(st.player.identity));
       add(h('div.entry', { style: { borderColor: 'var(--cyan)' } }, h('b', {}, `Personality: ${a.name}`), a.text, h('div.muted', { style: { fontSize: '12px' } }, 'Your personality changes with how you play. Nothing is locked in.')));
       IDENTITY_DIMS.forEach((d) => add(h('div.dimbar', {}, h('span', {}, d.name), h('div.bar', {}, h('i', { style: { width: `${(st.player.identity[d.id] / max) * 100}%` } })), h('span', {}, String(st.player.identity[d.id])))));
       add(h('div.muted', { style: { fontSize: '12px' } }, IDENTITY_DIMS.map((d) => `${d.name}: ${d.trainedBy}`).join(' · ')));
-      add(h('h3', {}, 'Record'), h('div.muted', {}, `Level ${st.player.level} · Battles ${st.stats.battles} · Victories ${st.stats.victories} · Combos ${st.stats.combos} · Daydreams ${st.stats.realitySwitches} · Mochi assists ${st.mochi.assists} · Treats ${st.mochi.treats}`));
+      add(h('h3', {}, 'Record'), h('div.muted', {}, `Level ${st.player.level} · Battles ${st.stats.battles} · Victories ${st.stats.victories} · Combos ${st.stats.combos} · Dreamwalks ${st.stats.realitySwitches} · Mochi assists ${st.mochi.assists} · Treats ${st.mochi.treats}`));
     } else if (tab === 'bonds') {
-      add(h('div.entry', {}, h('b', {}, '🐶 Mochi — Family'), 'Always with you. In every world, in every ending.'));
+      add(h('div.entry', {}, h('b', {}, emblem('paw'), ' Mochi · Family'), 'Always with you. In every world, in every ending.'));
       const fighters = st.companions.recruited.filter((id) => CHARACTERS[id]?.combat);
       if (fighters.length) {
         add(h('h3', {}, 'Fighting beside you'));
@@ -1084,7 +1128,7 @@ export class UI {
       if (!Object.keys(st.relationships).length) add(h('div.entry.locked', {}, 'No one else yet. Some people you meet might feel strangely familiar.'));
     }
     const bg = h('div.modal-bg', { 'data-testid': 'journal', onclick: (e: Event) => { if (e.target === bg) bg.remove(); } },
-      h('div.sheet', {}, h('h2', {}, '📖 Journal'), tabBar, body, h('button.btn', { 'data-testid': 'close-journal', style: { width: '100%', marginTop: '10px' }, onclick: () => bg.remove() }, 'Close')));
+      h('div.sheet', {}, h('h2', {}, emblem('book'), ' Journal'), tabBar, body, h('button.btn', { 'data-testid': 'close-journal', style: { width: '100%', marginTop: '10px' }, onclick: () => bg.remove() }, 'Close')));
     this.$.overlay.append(bg);
   }
 

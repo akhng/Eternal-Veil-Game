@@ -43,7 +43,7 @@ export function runForge(game: GameState): string[] {
     const y = SALVAGE_YIELD[item.rarity];
     for (const [m, n] of Object.entries(y)) addMaterial(game, m, n);
     game.inventory.items.splice(game.inventory.items.indexOf(item), 1);
-    log.push(`Recycled ${itemName(item)} → ${Object.entries(y).map(([m, n]) => `${n} ${MATERIALS[m].name}`).join(', ') || 'nothing'}`);
+    log.push(`Salvaged ${itemName(item)} → ${Object.entries(y).map(([m, n]) => `${n} ${MATERIALS[m].name}`).join(', ') || 'nothing'}`);
   }
 
   const craft = () => {

@@ -3,34 +3,34 @@ import { PACKS } from './packs';
 
 export const ITEM_TEMPLATES: Record<string, ItemTemplate> = {
   // ---- starter kit
-  street_knuckles: { id: 'street_knuckles', name: 'Wooden Spoon', slot: 'weapon', category: 'equipment', baseRarity: 'common', base: { power: { ember: 1 } }, description: 'It has stirred a thousand pots. Still going.' },
-  thrift_jacket: { id: 'thrift_jacket', name: 'Hand-Me-Down Jacket', slot: 'armour', category: 'equipment', baseRarity: 'common', base: { maxHp: 4 }, description: 'Two sizes too big. Warm.' },
+  street_knuckles: { id: 'street_knuckles', name: 'Iron Ladle', slot: 'weapon', category: 'equipment', baseRarity: 'common', base: { power: { ember: 1 } }, description: '+1 Flame power: your Flame cards deal 1 more damage. It has stirred a thousand pots and cracked a few skulls.' },
+  thrift_jacket: { id: 'thrift_jacket', name: 'Oilskin Coat', slot: 'armour', category: 'equipment', baseRarity: 'common', base: { maxHp: 4 }, description: '+4 max HP. Two sizes too big, and it has outlasted its first owner.' },
 
   // ---- Finds in town
-  arc_baton: { id: 'arc_baton', name: 'Referee\'s Whistle', slot: 'weapon', category: 'equipment', baseRarity: 'uncommon', base: { power: { volt: 2 } }, description: 'From the lost-and-found box. Someone scratched their name off.' },
-  heatsink_vest: { id: 'heatsink_vest', name: 'Puffy Raincoat', slot: 'armour', category: 'equipment', baseRarity: 'uncommon', base: { maxHp: 8, startBlock: 2 }, description: 'Patched at the elbows. Keeps out rain and worry.' },
-  firmware_core: { id: 'firmware_core', name: 'Old Music Player', slot: 'neuralCore', category: 'equipment', baseRarity: 'rare', base: { power: { volt: 2, frost: 1 }, resonance: 0 }, description: 'Scratched and warm. It only plays three songs.' },
-  neon_ring: { id: 'neon_ring', name: 'Night-Market Ring', slot: 'resonanceRing', category: 'equipment', baseRarity: 'common', base: { power: { ember: 1 } }, description: 'A plastic ring from a sweet stall. Mochi keeps sniffing it.' },
+  arc_baton: { id: 'arc_baton', name: 'Signal Whistle', slot: 'weapon', category: 'equipment', baseRarity: 'uncommon', base: { power: { volt: 2 } }, description: '+2 Storm power: your Storm cards deal 2 more damage. Someone filed their name off the brass.' },
+  heatsink_vest: { id: 'heatsink_vest', name: 'Tarred Greatcoat', slot: 'armour', category: 'equipment', baseRarity: 'uncommon', base: { maxHp: 8, startBlock: 2 }, description: '+8 max HP, and you start each battle with 2 Block. Patched at the elbows; rain runs straight off it.' },
+  firmware_core: { id: 'firmware_core', name: 'Brass Music Box', slot: 'neuralCore', category: 'equipment', baseRarity: 'rare', base: { power: { volt: 2, frost: 1 }, resonance: 0 }, description: '+2 Storm power and +1 Frost power: those cards deal that much more damage. It plays three songs, all of them sad.' },
+  neon_ring: { id: 'neon_ring', name: 'Lantern Ring', slot: 'resonanceRing', category: 'equipment', baseRarity: 'common', base: { power: { ember: 1 } }, description: '+1 Flame power: your Flame cards deal 1 more damage. Cheap night-market tin; Mochi keeps sniffing it.' },
 
   // ---- Finds in the Dream
-  ashglass_blade: { id: 'ashglass_blade', name: 'Chipped Mug', slot: 'weapon', category: 'equipment', baseRarity: 'rare', base: { power: { ember: 2, frost: 1 } }, description: 'Hot cocoa or cold water, it doesn\'t mind. The chip is lucky.' },
-  cinder_mantle: { id: 'cinder_mantle', name: 'Lucky Scarf', slot: 'armour', category: 'equipment', baseRarity: 'rare', base: { maxHp: 12 }, description: 'Knitted by someone kind. It still smells of their kitchen.' },
-  hearth_ring: { id: 'hearth_ring', name: 'Grandma\'s Thimble', slot: 'resonanceRing', category: 'equipment', baseRarity: 'epic', base: { power: { frost: 2 }, mochiGauge: 1 }, description: 'Small, safe and always a little warm. Mochi likes sleeping on it.' },
+  ashglass_blade: { id: 'ashglass_blade', name: 'Ashglass Knife', slot: 'weapon', category: 'equipment', baseRarity: 'rare', base: { power: { ember: 2, frost: 1 } }, description: '+2 Flame power and +1 Frost power: those cards deal that much more damage. Forged in the Kingdom of Ash, cold at the edge.' },
+  cinder_mantle: { id: 'cinder_mantle', name: 'Cinder Mantle', slot: 'armour', category: 'equipment', baseRarity: 'rare', base: { maxHp: 12 }, description: '+12 max HP. Woven from ash that never cooled.' },
+  hearth_ring: { id: 'hearth_ring', name: 'Mourning Ring', slot: 'resonanceRing', category: 'equipment', baseRarity: 'epic', base: { power: { frost: 2 }, mochiGauge: 1 }, description: '+2 Frost power (Frost cards deal 2 more damage), and Mochi starts each battle with 1 extra gauge. Worn by a widow who never took it off.' },
 
-  // ---- Unique keepsakes from bosses and friends (always kept safe)
-  crown_unburnt: { id: 'crown_unburnt', name: 'Paper Crown', slot: 'memoryRelic', category: 'relic', baseRarity: 'legendary', unique: true, base: { power: { ember: 2, frost: 2 }, maxHp: 6 }, description: 'The Hollow King\'s crown. He isn\'t hollow any more.' },
-  mochis_promise: { id: 'mochis_promise', name: 'Mochi\'s Promise', slot: 'companionBond', category: 'companionTreasure', baseRarity: 'epic', unique: true, base: { mochiGauge: 1, maxHp: 5 }, description: 'A chewed collar tag. It says, in tooth marks: "I\'m not going anywhere."', living: { tracks: 'mochi', label: 'Grows each time Mochi helps you in battle', perLevel: 4, maxLevel: 5, narrative: { flag: 'mochi_origin_known', text: 'The tag remembers what Mochi is. It glows faintly gold.', bonus: { mochiGauge: 1, maxHp: 6 } } } },
-  chrono_prism: { id: 'chrono_prism', name: 'Kitchen Egg Timer', slot: 'neuralCore', category: 'relic', baseRarity: 'legendary', unique: true, base: { power: { aether: 2, radiance: 1 }, resonance: 0 }, description: 'Turn it and wait. Good things take time.', living: { tracks: 'element', element: 'aether', label: 'Grows each time you play a Patience card', perLevel: 6, maxLevel: 5 } },
-  memory_of_dawn: { id: 'memory_of_dawn', name: 'Sunrise Photo', slot: 'memoryRelic', category: 'relic', baseRarity: 'mythic', unique: true, base: { power: { radiance: 2, verdance: 2 }, maxHp: 8 }, description: 'A faded photo of a sunrise. It still feels warm.', living: { tracks: 'reality', label: 'Grows each time you daydream or wake up', perLevel: 5, maxLevel: 5, narrative: { flag: 'parent_truth', text: 'Now you can see your parent in it, watching the sunrise.', bonus: { maxHp: 8, startBlock: 2 } } } },
-  hearth_cup: { id: 'hearth_cup', name: 'The Second Cup', slot: 'companionBond', category: 'companionTreasure', baseRarity: 'epic', unique: true, base: { power: { ember: 1 }, maxHp: 4 }, description: 'The Gentleman\'s spare cup. He insists you keep it.', living: { tracks: 'companion', label: 'Grows each time a friend fights beside you', perLevel: 3, maxLevel: 5 } },
-  voidbreaker: { id: 'voidbreaker', name: 'Fix-Everything Hammer', slot: 'weapon', category: 'equipment', baseRarity: 'mythic', unique: true, base: { power: { ember: 3, volt: 3 } }, description: 'Made from a cage you opened with kindness. It fixes what you can\'t see.' },
+  // ---- Unique relics from bosses and companions (always kept safe); `living` ones are Awakening relics
+  crown_unburnt: { id: 'crown_unburnt', name: 'Crown of Embers', slot: 'memoryRelic', category: 'relic', baseRarity: 'legendary', unique: true, base: { power: { ember: 2, frost: 2 }, maxHp: 6 }, description: '+2 Flame power, +2 Frost power and +6 max HP. The Hollow King\'s crown; he is not hollow any more.' },
+  mochis_promise: { id: 'mochis_promise', name: 'Mochi\'s Oath', slot: 'companionBond', category: 'companionTreasure', baseRarity: 'epic', unique: true, base: { mochiGauge: 1, maxHp: 5 }, description: '+5 max HP, and Mochi starts each battle with 1 extra gauge. Awakening relic: grows as Mochi fights for you. A chewed collar tag; the tooth marks say "I\'m not going anywhere."', living: { tracks: 'mochi', label: 'Gains a level (+20% to all its stats) for every 4 Mochi abilities used in battle, up to level 5', perLevel: 4, maxLevel: 5, narrative: { flag: 'mochi_origin_known', text: 'The tag remembers what Mochi truly is, and burns faintly gold: +6 max HP and 1 more starting Mochi gauge.', bonus: { mochiGauge: 1, maxHp: 6 } } } },
+  chrono_prism: { id: 'chrono_prism', name: 'Hourglass of Echoes', slot: 'neuralCore', category: 'relic', baseRarity: 'legendary', unique: true, base: { power: { aether: 2, radiance: 1 }, resonance: 0 }, description: '+2 Time power and +1 Light power: those cards deal that much more damage. Awakening relic: grows as you play Time cards.', living: { tracks: 'element', element: 'aether', label: 'Gains a level (+20% to all its stats) for every 6 Time cards you play, up to level 5', perLevel: 6, maxLevel: 5 } },
+  memory_of_dawn: { id: 'memory_of_dawn', name: 'Dawnplate', slot: 'memoryRelic', category: 'relic', baseRarity: 'mythic', unique: true, base: { power: { radiance: 2, verdance: 2 }, maxHp: 8 }, description: '+2 Light power, +2 Wild power and +8 max HP. Awakening relic: grows as you cross between waking and the Dream. A faded photograph of a sunrise.', living: { tracks: 'reality', label: 'Gains a level (+20% to all its stats) for every 5 times you Dreamwalk or Return in battle, up to level 5', perLevel: 5, maxLevel: 5, narrative: { flag: 'parent_truth', text: 'Your parent\'s figure surfaces in the image, watching the dawn: +8 max HP and +2 starting Block.', bonus: { maxHp: 8, startBlock: 2 } } } },
+  hearth_cup: { id: 'hearth_cup', name: 'The Second Cup', slot: 'companionBond', category: 'companionTreasure', baseRarity: 'epic', unique: true, base: { power: { ember: 1 }, maxHp: 4 }, description: '+1 Flame power and +4 max HP. Awakening relic: grows as companions fight beside you. The Gentleman\'s spare cup; he will not take it back.', living: { tracks: 'companion', label: 'Gains a level (+20% to all its stats) for every 3 points of companion help (1 per battle they join, plus 1 per ability they use), up to level 5', perLevel: 3, maxLevel: 5 } },
+  voidbreaker: { id: 'voidbreaker', name: 'Cagebreaker', slot: 'weapon', category: 'equipment', baseRarity: 'mythic', unique: true, base: { power: { ember: 3, volt: 3 } }, description: '+3 Flame power and +3 Storm power: those cards deal that much more damage. Forged from the bars of a cage you opened by mercy.' },
 };
 
 export const MATERIALS: Record<string, { name: string; description: string; rarity: Rarity }> = {
-  neon_scrap: { name: 'Odds and Ends', description: 'Buttons, string and bottle caps.', rarity: 'common' },
-  ash_silk: { name: 'Ash Yarn', description: 'Soft yarn from the Kingdom of Ash.', rarity: 'uncommon' },
-  memory_dust: { name: 'Memory Dust', description: 'What is left when you gently let a memory go.', rarity: 'rare' },
-  lattice_shard: { name: 'Cage Piece', description: 'A piece of the cage ECHO kept memories in.', rarity: 'epic' },
+  neon_scrap: { name: 'Scrap Iron', description: 'Nails, wire and bent hinges. The Forge uses it for everything.', rarity: 'common' },
+  ash_silk: { name: 'Ashsilk', description: 'Grey thread spun in the Kingdom of Ash. Used to upgrade finer gear.', rarity: 'uncommon' },
+  memory_dust: { name: 'Memory Dust', description: 'What remains when a memory is released. Used in rare recipes.', rarity: 'rare' },
+  lattice_shard: { name: 'Cage Shard', description: 'A bar from the cage where ECHO kept stolen memories. Needed to forge the Cagebreaker.', rarity: 'epic' },
 };
 
 // Rarity scaling for generated stats.
@@ -102,8 +102,8 @@ export interface ForgeRecipe {
 }
 
 export const FORGE_RECIPES: ForgeRecipe[] = [
-  { id: 'r_mochis_promise', result: 'mochis_promise', cost: { neon_scrap: 4, memory_dust: 1 }, description: 'A promise, made from odds and ends and a little memory.' },
-  { id: 'r_voidbreaker', result: 'voidbreaker', cost: { lattice_shard: 1, memory_dust: 2, neon_scrap: 6 }, requiresFlag: 'wisp_freed', description: 'Needs a piece of a cage you opened with kindness.' },
+  { id: 'r_mochis_promise', result: 'mochis_promise', cost: { neon_scrap: 4, memory_dust: 1 }, description: 'Forge Mochi\'s Oath from scrap iron and memory dust.' },
+  { id: 'r_voidbreaker', result: 'voidbreaker', cost: { lattice_shard: 1, memory_dust: 2, neon_scrap: 6 }, requiresFlag: 'wisp_freed', description: 'Forge the Cagebreaker. Needs a shard of a cage you opened by mercy.' },
 ];
 
 /** Material yield from salvaging an archived item in the forge. */
@@ -118,7 +118,7 @@ export function upgradeCost(level: number): Record<string, number> {
 }
 
 export const SLOT_LABEL: Record<EquipSlot, string> = {
-  weapon: 'Tool', armour: 'Coat', neuralCore: 'Pocket Gadget', memoryRelic: 'Keepsake', resonanceRing: 'Ring', companionBond: 'Friendship Token',
+  weapon: 'Weapon', armour: 'Armour', neuralCore: 'Trinket', memoryRelic: 'Relic', resonanceRing: 'Ring', companionBond: 'Bond Token',
 };
 
 for (const p of PACKS) {

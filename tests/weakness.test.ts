@@ -47,7 +47,7 @@ describe('Fourfold Weakness Matrix', () => {
     expect(a.reason).toMatch(/below 70%/);
     e.s.enemy.hp = 80;
     a = e.originActions().fracture!;
-    expect(a.reason).toMatch(/Calm card/);
+    expect(a.reason).toMatch(/Frost card/);
     e.s.cardIds.f = 'stillwater_ward';
     e.s.hand.push('f');
     expect(e.originActions().fracture!.ready).toBe(true);

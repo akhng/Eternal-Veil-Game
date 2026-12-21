@@ -29,5 +29,5 @@ Each card *instance* tracks its uses per side. After battle, instances that meet
 ## In battle
 Cards are drawn icon-first: the element glyph, big effect numbers (👊6 🛡5 🔥…), a small name and an Energy-cost pip. Cards that can stop the enemy's move or set up a combo glow and carry a tag; see `docs/RESONANCE_ENGINE.md`. Long-press shows both sides and the card's memory.
 
-## Combos (Combo Book)
+## Combos (Grimoire)
 Hot and Cold (☕+🧊), Coffee Rush (☕+⚡), Cold Shower (🧊+⚡), Campfire Songs (☕+⚡, Dream only), Soup for a Friend, Sleep On It, Snooze Button, Honest Friend, Wait It Out, Sunny Garden, Snow Day, Bright Idea, Sunset, Warm Heart, Winter Garden, Let It Go, Sunflowers, Slow Cooker, Spring Thunder (Dream only). Combo ids (e.g. `shattering_nova`, `overclock_flare`) are unchanged.

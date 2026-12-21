@@ -14,7 +14,7 @@ export function recordEvidence(state: GameState, id: string, bus?: EventBus): bo
   state.archive.evidence[id] = { at: Date.now() };
   state.player.identity.memory += 1;
   bus?.emit({ type: 'evidence', id, title: EVIDENCE[id].title });
-  bus?.emit({ type: 'log', text: `New clue in your Notebook: "${EVIDENCE[id].title}".`, tone: 'discovery' });
+  bus?.emit({ type: 'log', text: `New clue in your Journal: "${EVIDENCE[id].title}".`, tone: 'discovery' });
   // New evidence may move a hidden weakness from unknown to suspected.
   for (const enemyId of EVIDENCE[id].relatesTo ?? []) refreshSuspicions(state, enemyId);
   return true;

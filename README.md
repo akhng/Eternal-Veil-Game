@@ -29,7 +29,7 @@ npm run ci                        # typecheck + tests + build (GitHub Actions al
 - `docs/STYLE_GUIDE.md`: **the name map and tone rules** (read first; every content file follows it)
 - `docs/GAME_VISION.md`, `docs/GAME_DESIGN_DOCUMENT.md` (design index), `docs/GAMEPLAY_LOOP.md`
 - `docs/RESONANCE_ENGINE.md` (the card battle and its UI), `docs/CARD_SYSTEM.md`, `docs/FOURFOLD_WEAKNESS_MATRIX.md` (Clues and the four weaknesses)
-- `docs/LOOT_AND_EQUIPMENT.md` (Finds), `docs/ETERNAL_FORGE.md` (the Fix-It Bench)
+- `docs/LOOT_AND_EQUIPMENT.md` (Finds), `docs/ETERNAL_FORGE.md` (the Forge)
 - `docs/WORLD_AND_LORE.md`, `docs/CHARACTER_BIBLE.md`, `docs/COMPANION_AND_ROMANCE_SYSTEM.md`
 - `docs/TECHNICAL_ARCHITECTURE.md`, `docs/MOBILE_PERFORMANCE.md`, `docs/ASSET_PIPELINE.md`
 - `docs/QA_TEST_PLAN.md`, `docs/KNOWN_ISSUES.md`, `docs/DEVELOPMENT_ROADMAP.md`, `docs/DECISION_LOG.md`

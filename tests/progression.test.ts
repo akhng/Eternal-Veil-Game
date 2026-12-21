@@ -21,7 +21,7 @@ describe('Progression', () => {
     const g = game();
     expect(archetype(g).id).toBe('unformed');
     g.player.identity.technology = 5; g.player.identity.arcana = 4;
-    expect(archetype(g).name).toBe('The Tinkerer');
+    expect(archetype(g).name).toBe('The Artificer');
     g.player.identity.will = 9; g.player.identity.memory = 8;
     expect(archetype(g).name).toBe('The Keeper');
   });
